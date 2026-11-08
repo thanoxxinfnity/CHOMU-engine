@@ -1,0 +1,25 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Texture2D" path="res://addons/chomu_shaders/assets/hdri/wide_street_01_1k.hdr" id="1_milx4"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_1sfby"]
+panorama = ExtResource("1_milx4")
+
+[sub_resource type="Sky" id="Sky_t22wt"]
+sky_material = SubResource("PanoramaSkyMaterial_1sfby")
+radiance_size = 1
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_t22wt")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 0.95
+glow_enabled = true
+glow_intensity = 0.5
+glow_bloom = 0.06
+fog_enabled = true
+fog_light_color = Color(0.6, 0.65, 0.7, 1)
+fog_density = 0.004
+fog_aerial_perspective = 0.5

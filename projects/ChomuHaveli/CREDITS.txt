@@ -1,0 +1,49 @@
+CHOMU HAVELI v0.1 - CREDITS & LICENSES
+======================================
+Game design, code (GDScript), shaders, level layout: Tejas Singh / CHoMU Engine (Godot 4.7.2).
+All level geometry, the ghost ("chudail") model, keys, doors, swing and cradle are built procedurally in code.
+
+TEXTURES (CC0 1.0 - Poly Haven, https://polyhaven.com/license) - 1k diffuse + normal(GL) + ARM
+- Worn Cracked Plaster        https://polyhaven.com/a/worn_cracked_plaster      (interior walls, ceilings)
+- Red Sandstone Wall          https://polyhaven.com/a/red_sandstone_wall        (outer walls, arcade, pillars)
+- Terracotta Floor Tiles      https://polyhaven.com/a/terracotta_floor_tiles    (ground floor rooms)
+- Red Sandstone Pavement      https://polyhaven.com/a/red_sandstone_pavement    (courtyard)
+- Old Wooden Floor 02         https://polyhaven.com/a/old_wooden_floor_02       (upper floor, stairs, zenana)
+- Weathered Brown Planks      https://polyhaven.com/a/weathered_brown_planks    (doors, beams, crates)
+
+3D MODELS (CC0 1.0 - Poly Haven) - 1k glTF
+- Brass Diya Lantern          https://polyhaven.com/a/brass_diya_lantern
+- Painted Wooden Cabinet      https://polyhaven.com/a/painted_wooden_cabinet    (almirah hiding spots)
+- Ornate Mirror 01            https://polyhaven.com/a/ornate_mirror_01
+- Painted Wooden Chair 01     https://polyhaven.com/a/painted_wooden_chair_01
+- Painted Wooden Table        https://polyhaven.com/a/painted_wooden_table
+- Vintage Day Bed             https://polyhaven.com/a/vintage_day_bed
+- Brass Pot 01                https://polyhaven.com/a/brass_pot_01
+- Wooden Candlestick          https://polyhaven.com/a/wooden_candlestick
+
+AUDIO
+Kenney (CC0, www.kenney.nl):
+- "RPG Audio"     https://kenney.nl/assets/rpg-audio      door open/close, creaks, latch, click, paper, cloth
+- "Impact Sounds" https://kenney.nl/assets/impact-sounds  footsteps (concrete/stone, wood, carpet), wood impact in door slam
+OpenGameArt.org (all CC0):
+- "Horror scream1" by Vinrax                      https://opengameart.org/content/horror-scream1          (jump-scare scream)
+- "Female high-pitched scream SFX" by WuxiaScrub  https://opengameart.org/content/female-high-pitched-scream-sfx (ghost shriek; slowed/reverbed = distant wail)
+- "Abandoned passages (horror ambience loop)" by congusbongus  https://opengameart.org/content/abandoned-passages-horror-ambience-loop (ambient drone)
+- "A lurking evil (horror ambience)" by congusbongus           https://opengameart.org/content/a-lurking-evil-horror-ambience (menu music)
+- "Ambient horror" by techiew                     https://opengameart.org/content/ambient-horror          (scare stings)
+- "horror breathing" by primbal                   https://opengameart.org/content/horror-breathing        (ghost / player breathing)
+- "Dark Ambiences" by Ogrebane                    https://opengameart.org/content/dark-ambiences          (whispers)
+Synthesised for this game (numpy, released CC0): wind loop, heartbeat, jump-scare sting, torch click, chase drone, flicker buzz.
+(No freesound.org files were used: its downloads need an API key/login.)
+
+FONTS
+- Creepster by Sideshow (SIL Open Font License 1.1)    https://fonts.google.com/specimen/Creepster  (titles)
+- Oswald by Vernon Adams et al. (SIL OFL 1.1)          https://fonts.google.com/specimen/Oswald     (UI)
+- Special Elite by Astigmatic (Apache License 2.0)     https://fonts.google.com/specimen/Special+Elite (notes)
+  License texts: assets/fonts/OFL_*.txt
+
+GENERATED IN CODE / BY SCRIPT (own work, CC0): cobweb texture, torch light cookie, ghost face, vignette,
+touch button + joystick art, night sky shader.
+
+BRANDING
+- Chomu logo / splash / icon: provided by the project owner (Tejas Singh).

@@ -1,0 +1,24 @@
+# CHoMU 1.3 Looks pack - files mirrored into the editor data folder
+shaders/post_fx.gdshader
+shaders/toon.gdshader
+shaders/toon_outline.gdshader
+shaders/toon_special.gdshader
+CREDITS.txt
+hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr
+hdri/venice_sunset_1k.hdr
+hdri/moonlit_golf_1k.hdr
+hdri/overcast_soil_puresky_1k.hdr
+hdri/misty_pines_1k.hdr
+hdri/wide_street_01_1k.hdr
+thumbs/realistic.png
+thumbs/sunset.png
+thumbs/night.png
+thumbs/rainy.png
+thumbs/foggy.png
+thumbs/horror.png
+thumbs/anime.png
+thumbs/cinematic.png
+thumbs/noir.png
+thumbs/retro.png
+thumbs/special_grade_realistic.png
+thumbs/special_grade_anime.png

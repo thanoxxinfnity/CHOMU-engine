@@ -1,0 +1,43 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="CHoMU Loading Screen Template"
+config/description="Made with CHoMU Engine splash -> your own loading screen -> your game."
+run/main_scene="res://addons/chomu_loading_screen/loading_screen.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+boot_splash/bg_color=Color(0.149, 0.161, 0.184, 1)
+boot_splash/image="res://addons/chomu_loading_screen/boot_splash.png"
+config/icon="res://icon.png"
+boot_splash/minimum_display_time=1500
+
+[chomu]
+
+loading_screen/target_scene="res://demo/game.tscn"
+loading_screen/min_display_time=2.0
+loading_screen/title="MY AWESOME GAME"
+loading_screen/background_image="res://demo/loading_bg.png"
+loading_screen/tips=PackedStringArray("Tip: change everything in Project Settings > Chomu > Loading Screen.", "Tip: ChomuLoadingScreen.change_scene(get_tree(), path) loads your next level.")
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/chomu_loading_screen/plugin.cfg")
+
+[rendering]
+
+renderer/rendering_method="mobile"

@@ -1,0 +1,12 @@
+# CHoMU 1.5.1 Empty Project starter scene - copied into new empty projects
+main.tscn
+scripts/fly_camera.gd
+assets/sky/sky_kloofendal_48d_2k.hdr
+assets/ground/ground_diff.jpg
+assets/ground/ground_diff.jpg.import
+assets/ground/ground_nor.jpg
+assets/ground/ground_nor.jpg.import
+assets/ground/ground_arm.jpg
+assets/ground/ground_arm.jpg.import
+assets/rocks/boulder_01.glb
+STARTER_README.md

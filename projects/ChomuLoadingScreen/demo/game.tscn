@@ -1,0 +1,46 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://demo/game.gd" id="1"]
+
+[sub_resource type="BoxMesh" id="m1"]
+size = Vector3(1.6, 1.6, 1.6)
+
+[sub_resource type="StandardMaterial3D" id="mat1"]
+albedo_color = Color(1, 0.62, 0.1, 1)
+
+[sub_resource type="PlaneMesh" id="m2"]
+size = Vector2(30, 30)
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.35, 0.55, 0.85, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.65, 0.75, 1)
+
+[node name="Game" type="Node3D"]
+script = ExtResource("1")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.866, -0.354, 0.354, 0, 0.707, 0.707, -0.5, -0.612, 0.612, 0, 6, 0)
+
+[node name="Ground" type="MeshInstance3D" parent="."]
+mesh = SubResource("m2")
+
+[node name="Pivot" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+
+[node name="Box" type="MeshInstance3D" parent="Pivot"]
+mesh = SubResource("m1")
+surface_material_override/0 = SubResource("mat1")
+
+[node name="Camera3D" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 0.92, 0.39, 0, -0.39, 0.92, 0, 3.2, 6)
+
+[node name="Label" type="Label" parent="."]
+offset_left = 24.0
+offset_top = 20.0
+text = "Your game scene is running (loaded by CHoMU Loading Screen)"
+theme_override_font_sizes/font_size = 26

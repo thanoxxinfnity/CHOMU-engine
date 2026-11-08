@@ -1,0 +1,52 @@
+; Engine configuration file.
+; Horror - CHoMU Engine template (Godot 4.7.2 compatible).
+
+config_version=5
+
+[application]
+
+config/name="Horror"
+config/description="Horror starter: flashlight with battery, darkness and fog, a patrolling ghost that hunts you, hide-in-wardrobe, jump scare, key + exit door objective, touch + keyboard controls."
+config/version="1.4"
+run/main_scene="res://scenes/Main.tscn"
+config/features=PackedStringArray("4.7", "Forward Plus")
+config/icon="res://icon.png"
+boot_splash/bg_color=Color(0.118, 0.137, 0.169, 1)
+boot_splash/show_image=true
+boot_splash/image="res://splash.png"
+boot_splash/fullsize=true
+boot_splash/stretch_mode=1
+boot_splash/use_filter=true
+
+[autoload]
+
+Chomu="*res://chomu/Chomu.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
+pointing/emulate_mouse_from_touch=true
+
+[physics]
+
+common/physics_ticks_per_second=60
+3d/default_gravity=9.8
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+renderer/rendering_method.mobile="mobile"
+textures/vram_compression/import_etc2_astc=true
+textures/default_filters/anisotropic_filtering_level=2
+lights_and_shadows/directional_shadow/size.mobile=2048
+lights_and_shadows/positional_shadow/atlas_size.mobile=1024
+anti_aliasing/quality/screen_space_aa=1
+environment/defaults/default_clear_color=Color(0.118, 0.137, 0.169, 1)

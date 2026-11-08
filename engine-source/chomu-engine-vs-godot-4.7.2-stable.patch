@@ -1,0 +1,1765 @@
+diff --git a/core/version.h b/core/version.h
+index e34870d..97b29d5 100644
+--- a/core/version.h
++++ b/core/version.h
+@@ -76,7 +76,9 @@
+ 
+ // Same as above, but prepended with Godot's name and a cosmetic "v" for "version".
+ // Example: "Godot v3.1.4.stable.official.mono.double"
+-#define GODOT_VERSION_FULL_NAME GODOT_VERSION_NAME " v" GODOT_VERSION_FULL_BUILD
++// CHoMU Engine branding (fork of Godot Engine, MIT License).
++#define CHOMU_VERSION "1.5.1"
++#define GODOT_VERSION_FULL_NAME GODOT_VERSION_NAME " " CHOMU_VERSION
+ 
+ // Git commit hash, generated at build time in `core/version_hash.gen.cpp`.
+ extern const char *const GODOT_VERSION_HASH;
+diff --git a/editor/asset_library/asset_library_editor_plugin.cpp b/editor/asset_library/asset_library_editor_plugin.cpp
+index 5579f77..c01a604 100644
+--- a/editor/asset_library/asset_library_editor_plugin.cpp
++++ b/editor/asset_library/asset_library_editor_plugin.cpp
+@@ -2315,6 +2315,8 @@ EditorAssetLibrary::EditorAssetLibrary(bool p_templates_only) {
+ ///////
+ 
+ bool AssetLibraryEditorPlugin::is_available() {
++	// CHoMU Engine: the upstream asset library is replaced by the built-in CHoMU Store.
++	return false;
+ #ifdef WEB_ENABLED
+ 	// Asset Store can't work on Web editor for now as most assets are sourced
+ 	// directly from GitHub which does not set CORS.
+diff --git a/editor/editor_log.cpp b/editor/editor_log.cpp
+index 5e7e399..8dc2a90 100644
+--- a/editor/editor_log.cpp
++++ b/editor/editor_log.cpp
+@@ -583,7 +583,7 @@ EditorLog::EditorLog() {
+ 	hbox->add_child(editor_filter->toggle_button);
+ 	type_filter_map.insert(MSG_TYPE_EDITOR, editor_filter);
+ 
+-	add_message(GODOT_VERSION_FULL_NAME " (c) 2007-present Juan Linietsky, Ariel Manzur & Godot Contributors.");
++	add_message(String::utf8(GODOT_VERSION_FULL_NAME " \u2014 ready."));
+ 
+ 	eh.errfunc = _error_handler;
+ 	eh.userdata = this;
+diff --git a/editor/editor_node.cpp b/editor/editor_node.cpp
+index 5bc4649..afb45de 100644
+--- a/editor/editor_node.cpp
++++ b/editor/editor_node.cpp
+@@ -51,6 +51,11 @@
+ #include "core/version.h"
+ #include "editor/animation/animation_player_editor_plugin.h"
+ #include "editor/asset_library/asset_library_editor_plugin.h"
++#include "editor/chomu/chomu_assets.h"
++#include "editor/chomu/chomu_store_data.h"
++
++class EditorNode;
++static void _chomu_install_store(EditorNode *p_editor);
+ #include "editor/audio/audio_stream_preview.h"
+ #include "editor/audio/editor_audio_buses.h"
+ #include "editor/debugger/debugger_editor_plugin.h"
+@@ -748,7 +753,6 @@ void EditorNode::_update_theme(bool p_skip_creation) {
+ 		help_menu->set_item_icon(help_menu->get_item_index(HELP_SEARCH), get_editor_theme_native_menu_icon(SNAME("HelpSearch"), menu_type == MENU_TYPE_GLOBAL, dark_mode));
+ 		help_menu->set_item_icon(help_menu->get_item_index(HELP_COPY_SYSTEM_INFO), get_editor_theme_native_menu_icon(SNAME("ActionCopy"), menu_type == MENU_TYPE_GLOBAL, dark_mode));
+ 		help_menu->set_item_icon(help_menu->get_item_index(HELP_ABOUT), get_editor_theme_native_menu_icon(SNAME("Godot"), menu_type == MENU_TYPE_GLOBAL, dark_mode));
+-		help_menu->set_item_icon(help_menu->get_item_index(HELP_SUPPORT_GODOT_DEVELOPMENT), get_editor_theme_native_menu_icon(SNAME("Heart"), menu_type == MENU_TYPE_GLOBAL, dark_mode));
+ 
+ 		_update_renderer_color();
+ 	}
+@@ -1006,6 +1010,9 @@ void EditorNode::_notification(int p_what) {
+ 			}
+ 			default_layout->set_value("docks", "dock_9", String(",").join(bottom_docks));
+ 
++			// CHoMU Engine: built-in CHoMU Store (Poly Haven browser) main screen.
++			callable_mp_static(&_chomu_install_store).call_deferred(this);
++
+ 			RenderingServer::get_singleton()->viewport_set_disable_2d(get_scene_root()->get_viewport_rid(), true);
+ 			RenderingServer::get_singleton()->viewport_set_environment_mode(get_viewport()->get_viewport_rid(), RSE::VIEWPORT_ENVIRONMENT_DISABLED);
+ 			DisplayServer::get_singleton()->screen_set_keep_on(EDITOR_GET("interface/editor/display/keep_screen_on"));
+@@ -2106,7 +2113,7 @@ void EditorNode::_dialog_display_load_error(String p_file, Error p_error) {
+ 				show_accept(vformat(TTR("Missing file '%s' or one of its dependencies."), p_file.get_file()), TTR("OK"));
+ 			} break;
+ 			case ERR_FILE_UNRECOGNIZED: {
+-				show_accept(vformat(TTR("File '%s' is saved in a format that is newer than the formats supported by this version of Godot, so it can't be opened."), p_file.get_file()), TTR("OK"));
++				show_accept(vformat(TTR("File '%s' is saved in a format that is newer than the formats supported by this version of CHoMU Engine, so it can't be opened."), p_file.get_file()), TTR("OK"));
+ 			} break;
+ 			default: {
+ 				show_accept(vformat(TTR("Error while loading file '%s'."), p_file.get_file()), TTR("OK"));
+@@ -3922,36 +3929,73 @@ void EditorNode::_menu_option_confirm(int p_option, bool p_confirmed) {
+ 			command_palette->open_popup();
+ 		} break;
+ 		case HELP_DOCS: {
+-			OS::get_singleton()->shell_open(GODOT_VERSION_DOCS_URL "/");
++			OS::get_singleton()->shell_open("https://chomu-engine.vercel.app");
+ 		} break;
+ 		case HELP_FORUM: {
+-			OS::get_singleton()->shell_open("https://forum.godotengine.org/");
++			OS::get_singleton()->shell_open("https://chomu-engine.vercel.app");
+ 		} break;
+ 		case HELP_REPORT_A_BUG: {
+-			OS::get_singleton()->shell_open("https://github.com/godotengine/godot/issues");
++			OS::get_singleton()->shell_open("https://chomu-engine.vercel.app");
+ 		} break;
+ 		case HELP_COPY_SYSTEM_INFO: {
+ 			String info = _get_system_info();
+ 			DisplayServer::get_singleton()->clipboard_set(info);
+ 		} break;
+ 		case HELP_SUGGEST_A_FEATURE: {
+-			OS::get_singleton()->shell_open("https://github.com/godotengine/godot-proposals#readme");
++			OS::get_singleton()->shell_open("https://chomu-engine.vercel.app");
+ 		} break;
+ 		case HELP_SEND_DOCS_FEEDBACK: {
+-			OS::get_singleton()->shell_open("https://github.com/godotengine/godot-docs/issues");
++			OS::get_singleton()->shell_open("https://chomu-engine.vercel.app");
+ 		} break;
+ 		case HELP_COMMUNITY: {
+-			OS::get_singleton()->shell_open("https://godotengine.org/community");
++			OS::get_singleton()->shell_open("https://chomu-engine.vercel.app");
+ 		} break;
+ 		case HELP_ABOUT: {
+ 			about->popup_centered(Size2(780, 500) * EDSCALE);
+ 		} break;
+ 		case HELP_SUPPORT_GODOT_DEVELOPMENT: {
+-			OS::get_singleton()->shell_open("https://fund.godotengine.org/?ref=help_menu");
++			OS::get_singleton()->shell_open("https://chomu-engine.vercel.app");
+ 		} break;
+ 	}
+ }
+ 
++// CHoMU Engine: the CHoMU Store (assets + Looks) and CHoMU Graphics are GDScript editor plugins embedded in the
++// editor binary. They are written to the editor data folder (always writable, also on Android) and loaded from
++// there. The Looks pack content (shaders, skies, thumbnails) ships in the APK assets and is mirrored next to them.
++static bool chomu_store_installed = false;
++static void _chomu_load_plugin(EditorNode *p_editor, const String &p_path) {
++	Ref<Script> scr = ResourceLoader::load(p_path, "Script", ResourceFormatLoader::CACHE_MODE_IGNORE);
++	ERR_FAIL_COND_MSG(scr.is_null(), "CHoMU: script failed to load: " + p_path);
++	ERR_FAIL_COND_MSG(scr->get_instance_base_type() == StringName(), "CHoMU: script has errors: " + p_path);
++	ERR_FAIL_COND_MSG(!scr->is_tool(), "CHoMU: script is not a tool script: " + p_path);
++	EditorPlugin *ep = memnew(EditorPlugin);
++	ep->set_script(scr);
++	p_editor->add_editor_plugin(ep, true);
++}
++
++static void _chomu_install_store(EditorNode *p_editor) {
++	if (chomu_store_installed || Engine::get_singleton()->is_recovery_mode_hint()) {
++		return;
++	}
++	chomu_store_installed = true;
++	const String dir = EditorPaths::get_singleton()->get_data_dir().path_join("chomu_store");
++	DirAccess::make_dir_recursive_absolute(dir);
++	for (int i = 0; i < chomu_store_file_count; i++) {
++		const String path = dir.path_join(chomu_store_files[i].name);
++		Ref<FileAccess> f = FileAccess::open(path, FileAccess::WRITE);
++		ERR_CONTINUE_MSG(f.is_null(), "CHoMU Store: can't write " + path);
++		f->store_buffer(chomu_store_files[i].data, chomu_store_files[i].size);
++	}
++	const int copied = chomu_asset_sync_dir("looks", dir.path_join("looks"), CHOMU_VERSION);
++	if (copied > 0) {
++		print_verbose(vformat("CHoMU Looks: %d files unpacked.", copied));
++	}
++	_chomu_load_plugin(p_editor, dir.path_join("chomu_store.gd"));
++	if (FileAccess::exists(dir.path_join("chomu_graphics.gd"))) {
++		_chomu_load_plugin(p_editor, dir.path_join("chomu_graphics.gd"));
++	}
++}
++
+ String EditorNode::adjust_scene_name_casing(const String &p_root_name) {
+ 	switch (GLOBAL_GET("editor/naming/scene_name_casing").operator int()) {
+ 		case SCENE_NAME_CASING_AUTO:
+@@ -4098,7 +4142,6 @@ void EditorNode::_check_system_theme_changed() {
+ 		help_menu->set_item_icon(help_menu->get_item_index(HELP_SEARCH), get_editor_theme_native_menu_icon(SNAME("HelpSearch"), menu_type == MENU_TYPE_GLOBAL, dark_mode));
+ 		help_menu->set_item_icon(help_menu->get_item_index(HELP_COPY_SYSTEM_INFO), get_editor_theme_native_menu_icon(SNAME("ActionCopy"), menu_type == MENU_TYPE_GLOBAL, dark_mode));
+ 		help_menu->set_item_icon(help_menu->get_item_index(HELP_ABOUT), get_editor_theme_native_menu_icon(SNAME("Godot"), menu_type == MENU_TYPE_GLOBAL, dark_mode));
+-		help_menu->set_item_icon(help_menu->get_item_index(HELP_SUPPORT_GODOT_DEVELOPMENT), get_editor_theme_native_menu_icon(SNAME("Heart"), menu_type == MENU_TYPE_GLOBAL, dark_mode));
+ 		editor_dock_manager->update_docks_menu();
+ 	}
+ }
+@@ -6004,7 +6047,7 @@ String EditorNode::_get_system_info() const {
+ 	}
+ 	const String distribution_version = OS::get_singleton()->get_version_alias();
+ 
+-	String godot_version = "Godot v" + String(GODOT_VERSION_FULL_CONFIG);
++	String godot_version = String(GODOT_VERSION_NAME " " CHOMU_VERSION " (core v") + String(GODOT_VERSION_FULL_CONFIG) + ")";
+ 	if (String(GODOT_VERSION_BUILD) != "official") {
+ 		String hash = String(GODOT_VERSION_HASH);
+ 		hash = hash.is_empty() ? String("unknown") : vformat("(%s)", hash.left(9));
+@@ -8159,15 +8202,12 @@ void EditorNode::_build_help_menu() {
+ 	bool dark_mode = DisplayServer::get_singleton()->is_dark_mode_supported() && DisplayServer::get_singleton()->is_dark_mode();
+ 	help_menu->add_icon_shortcut(get_editor_theme_native_menu_icon(SNAME("HelpSearch"), menu_type == MENU_TYPE_GLOBAL, dark_mode), ED_GET_SHORTCUT("editor/editor_help"), HELP_SEARCH);
+ 	help_menu->add_separator();
++	// CHoMU Engine: one website entry instead of upstream docs/forum/community links.
+ 	help_menu->add_shortcut(ED_GET_SHORTCUT("editor/online_docs"), HELP_DOCS);
+-	help_menu->add_shortcut(ED_GET_SHORTCUT("editor/forum"), HELP_FORUM);
+-	help_menu->add_shortcut(ED_GET_SHORTCUT("editor/community"), HELP_COMMUNITY);
+ 	help_menu->add_separator();
+ 	help_menu->add_icon_shortcut(get_editor_theme_native_menu_icon(SNAME("ActionCopy"), menu_type == MENU_TYPE_GLOBAL, dark_mode), ED_GET_SHORTCUT("editor/copy_system_info"), HELP_COPY_SYSTEM_INFO);
+ 	help_menu->set_item_tooltip(-1, TTRC("Copies the system info as a single-line text into the clipboard."));
+ 	help_menu->add_shortcut(ED_GET_SHORTCUT("editor/report_a_bug"), HELP_REPORT_A_BUG);
+-	help_menu->add_shortcut(ED_GET_SHORTCUT("editor/suggest_a_feature"), HELP_SUGGEST_A_FEATURE);
+-	help_menu->add_shortcut(ED_GET_SHORTCUT("editor/send_docs_feedback"), HELP_SEND_DOCS_FEEDBACK);
+ 	help_menu->add_separator();
+ #ifdef MACOS_ENABLED
+ 	if (menu_type != MENU_TYPE_GLOBAL) {
+@@ -8177,7 +8217,6 @@ void EditorNode::_build_help_menu() {
+ #else
+ 	help_menu->add_icon_shortcut(get_editor_theme_native_menu_icon(SNAME("Godot"), menu_type == MENU_TYPE_GLOBAL, dark_mode), ED_GET_SHORTCUT("editor/about"), HELP_ABOUT);
+ #endif
+-	help_menu->add_icon_shortcut(get_editor_theme_native_menu_icon(SNAME("Heart"), menu_type == MENU_TYPE_GLOBAL, dark_mode), ED_GET_SHORTCUT("editor/support_development"), HELP_SUPPORT_GODOT_DEVELOPMENT);
+ }
+ 
+ void EditorNode::_add_to_main_menu(const String &p_name, PopupMenu *p_menu) {
+@@ -8984,16 +9023,16 @@ EditorNode::EditorNode() {
+ 
+ 	ED_SHORTCUT_AND_COMMAND("editor/editor_help", TTRC("Search Help..."), Key::F1);
+ 	ED_SHORTCUT_OVERRIDE("editor/editor_help", "macos", KeyModifierMask::ALT | Key::SPACE);
+-	ED_SHORTCUT_AND_COMMAND("editor/online_docs", TTRC("Online Documentation"));
+-	ED_SHORTCUT_AND_COMMAND("editor/forum", TTRC("Forum"));
+-	ED_SHORTCUT_AND_COMMAND("editor/community", TTRC("Community"));
++	ED_SHORTCUT_AND_COMMAND("editor/online_docs", TTRC("CHoMU Engine Website"));
++	ED_SHORTCUT_AND_COMMAND("editor/forum", TTRC("CHoMU Engine Website"));
++	ED_SHORTCUT_AND_COMMAND("editor/community", TTRC("CHoMU Engine Website"));
+ 
+ 	ED_SHORTCUT_AND_COMMAND("editor/copy_system_info", TTRC("Copy System Info"));
+ 	ED_SHORTCUT_AND_COMMAND("editor/report_a_bug", TTRC("Report a Bug"));
+ 	ED_SHORTCUT_AND_COMMAND("editor/suggest_a_feature", TTRC("Suggest a Feature"));
+ 	ED_SHORTCUT_AND_COMMAND("editor/send_docs_feedback", TTRC("Send Docs Feedback"));
+-	ED_SHORTCUT_AND_COMMAND("editor/about", TTRC("About Godot..."));
+-	ED_SHORTCUT_AND_COMMAND("editor/support_development", TTRC("Support Godot Development"));
++	ED_SHORTCUT_AND_COMMAND("editor/about", TTRC("About CHoMU Engine..."));
++	ED_SHORTCUT_AND_COMMAND("editor/support_development", TTRC("CHoMU Engine Website"));
+ 
+ 	// Use the Ctrl modifier so F2 can be used to rename nodes in the scene tree dock.
+ 	ED_SHORTCUT_AND_COMMAND("editor/editor_2d", TTRC("Open 2D Workspace"), KeyModifierMask::CTRL | Key::F1);
+@@ -9353,7 +9392,7 @@ EditorNode::EditorNode() {
+ 
+ 	disk_changed = memnew(ConfirmationDialog);
+ 	{
+-		disk_changed->set_title(TTR("Files have been modified outside Godot"));
++		disk_changed->set_title(TTR("Files have been modified outside CHoMU Engine"));
+ 
+ 		VBoxContainer *vbc = memnew(VBoxContainer);
+ 		disk_changed->add_child(vbc);
+diff --git a/editor/export/editor_export_platform.cpp b/editor/export/editor_export_platform.cpp
+index 2b93fa1..9c9b376 100644
+--- a/editor/export/editor_export_platform.cpp
++++ b/editor/export/editor_export_platform.cpp
+@@ -29,6 +29,8 @@
+ /**************************************************************************/
+ 
+ #include "editor_export_platform.h"
++
++#include "editor/chomu/chomu_embedded_data.h"
+ #include "editor_export_platform.compat.inc"
+ 
+ #include "core/config/project_settings.h"
+@@ -1840,6 +1842,43 @@ Error EditorExportPlatform::export_project_files(const Ref<EditorExportPreset> &
+ 	String config_file = "project.binary";
+ 	String engine_cfb = EditorPaths::get_singleton()->get_temp_dir().path_join("tmp" + config_file);
+ 	ProjectSettings::CustomMap custom_map = get_custom_project_settings(p_preset);
++
++	// CHoMU Engine: every exported game shows the "Made with CHoMU Engine" boot splash once,
++	// then fades into the game. Developers who set their own boot splash image keep theirs.
++	// Works with any export template because the splash is shipped inside the game's PCK.
++	{
++		const String splash_key = "application/boot_splash/image";
++		const String chomu_splash_path = "res://.chomu/made_with_chomu.png";
++		const bool show_image = get_project_setting(p_preset, "application/boot_splash/show_image");
++		const String user_splash = String(get_project_setting(p_preset, splash_key)).strip_edges();
++		if (show_image && user_splash.is_empty() && !custom_map.has(splash_key)) {
++			Vector<uint8_t> splash_png;
++			splash_png.resize(chomu_boot_splash_png_size);
++			memcpy(splash_png.ptrw(), chomu_boot_splash_png, chomu_boot_splash_png_size);
++			err = save_proxy.save_file(p_preset, p_udata, chomu_splash_path, splash_png, idx, total, enc_in_filters, enc_ex_filters, key, seed, false);
++			if (err != OK) {
++				return err;
++			}
++			custom_map[splash_key] = chomu_splash_path;
++			custom_map["application/boot_splash/stretch_mode"] = 1; // Keep aspect, centered.
++			custom_map["application/boot_splash/bg_color"] = get_project_setting(p_preset, "application/boot_splash/bg_color");
++			if (int(get_project_setting(p_preset, "application/boot_splash/minimum_display_time")) <= 0) {
++				custom_map["application/boot_splash/minimum_display_time"] = 1500; // ~1.5 s + 0.5 s fade.
++			}
++			const bool fade = ProjectSettings::get_singleton()->has_setting("application/boot_splash/chomu_fade_out") ? bool(GLOBAL_GET("application/boot_splash/chomu_fade_out")) : true;
++			if (fade && !ProjectSettings::get_singleton()->has_setting("autoload/ChomuBootFade")) {
++				Vector<uint8_t> fade_gd;
++				fade_gd.resize(chomu_boot_fade_gd_size);
++				memcpy(fade_gd.ptrw(), chomu_boot_fade_gd, chomu_boot_fade_gd_size);
++				err = save_proxy.save_file(p_preset, p_udata, "res://.chomu/boot_fade.gd", fade_gd, idx, total, enc_in_filters, enc_ex_filters, key, seed, false);
++				if (err != OK) {
++					return err;
++				}
++				custom_map["autoload/ChomuBootFade"] = "*res://.chomu/boot_fade.gd";
++			}
++		}
++	}
++
+ 	ProjectSettings::get_singleton()->save_custom(engine_cfb, custom_map, custom_list);
+ 	Vector<uint8_t> data = FileAccess::get_file_as_bytes(engine_cfb);
+ 	DirAccess::remove_file_or_error(engine_cfb);
+diff --git a/editor/export/export_template_manager.cpp b/editor/export/export_template_manager.cpp
+index aa0d0f0..b326e3c 100644
+--- a/editor/export/export_template_manager.cpp
++++ b/editor/export/export_template_manager.cpp
+@@ -645,7 +645,7 @@ void ExportTemplateManager::_fill_template_tree(Tree *p_tree, const HashMap<Temp
+ 
+ 	if (is_available_tree && !p_is_current_version) {
+ 		TreeItem *nodownloadsforyou = platform_parent->create_child();
+-		nodownloadsforyou->set_text(0, TTR("Downloads are only available for the current Godot version."));
++		nodownloadsforyou->set_text(0, TTR("Downloads are only available for the current engine version."));
+ 		nodownloadsforyou->set_custom_color(0, get_theme_color(SNAME("font_disabled_color"), EditorStringName(Editor)));
+ 		return;
+ 	}
+@@ -835,7 +835,7 @@ void ExportTemplateManager::_update_install_button() {
+ 		} else if (mirrors_empty) {
+ 			install_button->set_tooltip_text(TTRC("No mirrors available for download."));
+ 		} else {
+-			install_button->set_tooltip_text(TTRC("Downloads are only available for the current Godot version."));
++			install_button->set_tooltip_text(TTRC("Downloads are only available for the current engine version."));
+ 		}
+ 	} else {
+ 		install_button->set_tooltip_text(String());
+@@ -1590,7 +1590,7 @@ ExportTemplateManager::ExportTemplateManager() {
+ 	tpz_selection_dialog->set_access(FileDialog::ACCESS_FILESYSTEM);
+ 	tpz_selection_dialog->set_file_mode(FileDialog::FILE_MODE_OPEN_FILE);
+ 	tpz_selection_dialog->set_current_dir(EDITOR_DEF("_export_template_download_directory", ""));
+-	tpz_selection_dialog->add_filter("*.tpz", TTRC("Godot Export Templates"));
++	tpz_selection_dialog->add_filter("*.tpz", TTRC("Export Templates"));
+ 	tpz_selection_dialog->connect("file_selected", callable_mp(this, &ExportTemplateManager::_tpz_file_selected));
+ 	add_child(tpz_selection_dialog);
+ 
+@@ -1603,12 +1603,12 @@ ExportTemplateManager::ExportTemplateManager() {
+ 	VBoxContainer *side_vb = memnew(VBoxContainer);
+ 	main_split->add_child(side_vb);
+ 
+-	Label *version_header = memnew(Label(TTRC("Godot Version")));
++	Label *version_header = memnew(Label(TTRC("Engine Version")));
+ 	version_header->set_theme_type_variation("HeaderSmall");
+ 	side_vb->add_child(version_header);
+ 
+ 	version_list = memnew(ItemList);
+-	version_list->set_accessibility_name(TTRC("Godot Version List"));
++	version_list->set_accessibility_name(TTRC("Engine Version List"));
+ 	version_list->set_theme_type_variation("ItemListSecondary");
+ 	version_list->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+ 	side_vb->add_child(version_list);
+diff --git a/editor/export/project_export.cpp b/editor/export/project_export.cpp
+index 9cc4834..76bb2d3 100644
+--- a/editor/export/project_export.cpp
++++ b/editor/export/project_export.cpp
+@@ -28,6 +28,7 @@
+ /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
+ /**************************************************************************/
+ 
++#include "editor/chomu/chomu_links.h"
+ #include "project_export.h"
+ 
+ #include "core/config/project_settings.h"
+@@ -634,7 +635,7 @@ void ProjectExportDialog::_enc_filters_changed(const String &p_filters) {
+ }
+ 
+ void ProjectExportDialog::_open_key_help_link() {
+-	OS::get_singleton()->shell_open(vformat("%s/engine_details/development/compiling/compiling_with_script_encryption_key.html", GODOT_VERSION_DOCS_URL));
++	OS::get_singleton()->shell_open(CHOMU_WEBSITE_URL); // CHoMU Engine
+ }
+ 
+ void ProjectExportDialog::_enc_pck_changed(bool p_pressed) {
+@@ -1820,7 +1821,7 @@ ProjectExportDialog::ProjectExportDialog() {
+ 	patch_vb->add_margin_child(TTRC("Base Packs:"), patches, true);
+ 
+ 	patch_dialog = memnew(EditorFileDialog);
+-	patch_dialog->add_filter("*.pck", TTRC("Godot Project Pack"));
++	patch_dialog->add_filter("*.pck", TTRC("Project Pack"));
+ 	patch_dialog->add_filter("*.aab", TTRC("Android App Bundle"));
+ 	patch_dialog->add_filter("*.apk", TTRC("Android Package"));
+ 	patch_dialog->set_access(EditorFileDialog::ACCESS_FILESYSTEM);
+@@ -1968,11 +1969,11 @@ ProjectExportDialog::ProjectExportDialog() {
+ 
+ 	set_cancel_button_text(TTRC("Close"));
+ 	set_ok_button_text(TTRC("Export PCK/ZIP..."));
+-	get_ok_button()->set_tooltip_text(TTRC("Export the project resources as a PCK or ZIP package. This is not a playable build, only the project data without a Godot executable."));
++	get_ok_button()->set_tooltip_text(TTRC("Export the project resources as a PCK or ZIP package. This is not a playable build, only the project data without an engine executable."));
+ 	get_ok_button()->set_disabled(true);
+ 
+ 	export_button = add_button(TTRC("Export Project..."), !DisplayServer::get_singleton()->get_swap_cancel_ok(), "export");
+-	export_button->set_tooltip_text(TTRC("Export the project as a playable build (Godot executable and project data) for the selected preset."));
++	export_button->set_tooltip_text(TTRC("Export the project as a playable build (engine executable and project data) for the selected preset."));
+ 	export_button->connect(SceneStringName(pressed), callable_mp(this, &ProjectExportDialog::_export_project));
+ 	// Disable initially before we select a valid preset.
+ 	export_button->set_disabled(true);
+@@ -1992,7 +1993,7 @@ ProjectExportDialog::ProjectExportDialog() {
+ 
+ 	export_pck_zip = memnew(EditorFileDialog);
+ 	export_pck_zip->add_filter("*.zip", TTRC("ZIP File"));
+-	export_pck_zip->add_filter("*.pck", TTRC("Godot Project Pack"));
++	export_pck_zip->add_filter("*.pck", TTRC("Project Pack"));
+ 	export_pck_zip->set_access(EditorFileDialog::ACCESS_FILESYSTEM);
+ 	export_pck_zip->set_file_mode(EditorFileDialog::FILE_MODE_SAVE_FILE);
+ 	add_child(export_pck_zip);
+diff --git a/editor/gui/credits_roll.cpp b/editor/gui/credits_roll.cpp
+index 9a2188b..9dbc1c4 100644
+--- a/editor/gui/credits_roll.cpp
++++ b/editor/gui/credits_roll.cpp
+@@ -237,7 +237,7 @@ void CreditsRoll::roll_credits() {
+ 		_create_label(String::utf8(GODOT_LICENSE_TEXT));
+ 
+ 		_create_nothing(400 * EDSCALE);
+-		_create_label(TTRC("Thank you for choosing Godot Engine!"), LabelSize::BIG_HEADER);
++		_create_label(TTRC("Thank you for choosing CHoMU Engine!"), LabelSize::BIG_HEADER);
+ 	}
+ 	// Needs to be set here, otherwise the starting position will be incorrect.
+ 	content->set_anchors_and_offsets_preset(Control::PRESET_VCENTER_WIDE);
+diff --git a/editor/gui/editor_about.cpp b/editor/gui/editor_about.cpp
+index 708bf0f..96a3fc4 100644
+--- a/editor/gui/editor_about.cpp
++++ b/editor/gui/editor_about.cpp
+@@ -56,9 +56,9 @@
+ void EditorAbout::_notification(int p_what) {
+ 	switch (p_what) {
+ 		case NOTIFICATION_TRANSLATION_CHANGED: {
+-			_about_text_label->set_text(
+-					String(U"© 2014-present ") + TTR("Godot Engine contributors") + ".\n" +
+-					String(U"© 2007-2014 Juan Linietsky, Ariel Manzur.\n"));
++			_about_text_label->set_text(String::utf8("Game engine for creators on the go.\n"
++														 "Made by Tejas (Chomu) \u00b7 chomu-engine.vercel.app\n"
++														 "See the License tabs for open-source credits."));
+ 
+ 			_project_manager_label->set_text(TTR("Project Manager", "Job Title"));
+ 
+@@ -211,7 +211,7 @@ Label *EditorAbout::_create_section(Control *p_parent, const String &p_name, con
+ }
+ 
+ EditorAbout::EditorAbout() {
+-	set_title(TTRC("Thanks from the Godot community!"));
++	set_title(TTRC("About CHoMU Engine"));
+ 	set_hide_on_ok(true);
+ 
+ 	VBoxContainer *vbc = memnew(VBoxContainer);
+@@ -296,7 +296,7 @@ EditorAbout::EditorAbout() {
+ 	license_text_label->set_name(TTRC("License"));
+ 	license_text_label->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+ 	license_text_label->set_v_size_flags(Control::SIZE_EXPAND_FILL);
+-	license_text_label->set_text(String::utf8(GODOT_LICENSE_TEXT));
++	license_text_label->set_text(String("Built on the open-source Godot Engine (MIT License). Not affiliated with the Godot Foundation.\n\n") + String::utf8(GODOT_LICENSE_TEXT));
+ 	tc->add_child(license_text_label);
+ 
+ 	// Thirdparty License.
+@@ -306,7 +306,7 @@ EditorAbout::EditorAbout() {
+ 	license_thirdparty->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+ 	tc->add_child(license_thirdparty);
+ 
+-	Label *tpl_label = memnew(Label(TTRC("Godot Engine relies on a number of third-party free and open source libraries, all compatible with the terms of its MIT license. The following is an exhaustive list of all such third-party components with their respective copyright statements and license terms.")));
++	Label *tpl_label = memnew(Label(TTRC("Built on the open-source Godot Engine (MIT License). Not affiliated with the Godot Foundation. Godot Engine relies on a number of third-party free and open source libraries, all compatible with the terms of its MIT license. The following is an exhaustive list of all such third-party components with their respective copyright statements and license terms.")));
+ 	tpl_label->set_focus_mode(Control::FOCUS_ACCESSIBILITY);
+ 	tpl_label->set_h_size_flags(Control::SIZE_EXPAND_FILL);
+ 	tpl_label->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+diff --git a/editor/gui/editor_version_button.cpp b/editor/gui/editor_version_button.cpp
+index b0a2db5..c00dfd1 100644
+--- a/editor/gui/editor_version_button.cpp
++++ b/editor/gui/editor_version_button.cpp
+@@ -37,14 +37,15 @@
+ String _get_version_string(EditorVersionButton::VersionFormat p_format) {
+ 	String main;
+ 	switch (p_format) {
++		// CHoMU Engine: show the CHoMU release, never the engine-core version or commit hash.
+ 		case EditorVersionButton::FORMAT_BASIC: {
+-			return GODOT_VERSION_FULL_CONFIG;
++			return "CHoMU " CHOMU_VERSION;
+ 		} break;
+ 		case EditorVersionButton::FORMAT_WITH_BUILD: {
+-			main = "v" GODOT_VERSION_FULL_BUILD;
++			return GODOT_VERSION_NAME " " CHOMU_VERSION;
+ 		} break;
+ 		case EditorVersionButton::FORMAT_WITH_NAME_AND_BUILD: {
+-			main = GODOT_VERSION_FULL_NAME;
++			return GODOT_VERSION_FULL_NAME;
+ 		} break;
+ 		default: {
+ 			ERR_FAIL_V_MSG(GODOT_VERSION_FULL_NAME, "Unexpected format: " + itos(p_format));
+@@ -73,7 +74,7 @@ void EditorVersionButton::_notification(int p_what) {
+ 			} else {
+ 				build_date = TTR("(unknown)");
+ 			}
+-			set_tooltip_text(vformat(TTR("Git commit date: %s\nClick to copy the version information."), build_date));
++			set_tooltip_text(vformat(TTR("Build date: %s\nClick to copy the version information."), build_date));
+ 		} break;
+ 	}
+ }
+diff --git a/editor/icons/BlitMaterial.svg b/editor/icons/BlitMaterial.svg
+index b46db60..f8deca1 100644
+--- a/editor/icons/BlitMaterial.svg
++++ b/editor/icons/BlitMaterial.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="16" height="16"><defs><linearGradient xlink:href="#a" id="b" x1="15.347" x2="15.347" y1="3.168" y2="17.103" gradientTransform="matrix(1.00467 0 0 1.04022 -7.419 -2.544)" gradientUnits="userSpaceOnUse"/></defs><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#b)" d="m 2.9291085,10.340767 c -0.2642273,0.312066 -0.4219599,0.759362 -0.4219599,1.287796 0,1.693483 -3.15264355,-0.18516 -0.3385726,2.777396 0.8881251,0.936201 2.6663848,0.696949 3.55451,-0.237171 a 2.3408729,2.4237201 0 0 0 0,-3.386967 C 4.6179529,9.6178118 3.5128197,9.6542196 2.9301132,10.340767 Z M 5.2398414,8.6348009 7.651041,11.131336 14.482773,4.0578184 a 1.7228275,1.783801 0 0 0 -2.4112,-2.5485469 z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="16" height="16"><defs><linearGradient xlink:href="#a" id="b" x1="15.347" x2="15.347" y1="3.168" y2="17.103" gradientTransform="matrix(1.00467 0 0 1.04022 -7.419 -2.544)" gradientUnits="userSpaceOnUse"/></defs><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#b)" d="m 2.9291085,10.340767 c -0.2642273,0.312066 -0.4219599,0.759362 -0.4219599,1.287796 0,1.693483 -3.15264355,-0.18516 -0.3385726,2.777396 0.8881251,0.936201 2.6663848,0.696949 3.55451,-0.237171 a 2.3408729,2.4237201 0 0 0 0,-3.386967 C 4.6179529,9.6178118 3.5128197,9.6542196 2.9301132,10.340767 Z M 5.2398414,8.6348009 7.651041,11.131336 14.482773,4.0578184 a 1.7228275,1.783801 0 0 0 -2.4112,-2.5485469 z"/></svg>
+diff --git a/editor/icons/CanvasItemMaterial.svg b/editor/icons/CanvasItemMaterial.svg
+index 69d1a97..7bada24 100644
+--- a/editor/icons/CanvasItemMaterial.svg
++++ b/editor/icons/CanvasItemMaterial.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><circle cx="8" cy="8" r="7" fill="url(#a)"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><circle cx="8" cy="8" r="7" fill="url(#a)"/></svg>
+diff --git a/editor/icons/CodeHighlighter.svg b/editor/icons/CodeHighlighter.svg
+index 6101391..e246612 100644
+--- a/editor/icons/CodeHighlighter.svg
++++ b/editor/icons/CodeHighlighter.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a"><stop offset=".25" stop-color="#ffe345"/><stop offset=".75" stop-color="#919191"/></linearGradient><path fill="#45d7ff" d="m5.914 4-2 2H9.01V4z"/><path fill="#ff4596" d="M11 4v2h4V4Z"/><path fill="#ff4545" d="M1 8v2h3V8z"/><path fill="url(#a)" d="M6 8v2h7V8z"/><path fill="#919191" d="M1 12v2h5v-2zm7 0v2h6v-2z"/><path fill="#e0e0e0" d="M2 1 1 2l1.5 1.5L1 5l1 1 2.5-2.5z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a"><stop offset=".25" stop-color="#ffe345"/><stop offset=".75" stop-color="#919191"/></linearGradient><path fill="#45d7ff" d="m5.914 4-2 2H9.01V4z"/><path fill="#ff8a3d" d="M11 4v2h4V4Z"/><path fill="#ff4545" d="M1 8v2h3V8z"/><path fill="url(#a)" d="M6 8v2h7V8z"/><path fill="#919191" d="M1 12v2h5v-2zm7 0v2h6v-2z"/><path fill="#e0e0e0" d="M2 1 1 2l1.5 1.5L1 5l1 1 2.5-2.5z"/></svg>
+diff --git a/editor/icons/CurveOutIn.svg b/editor/icons/CurveOutIn.svg
+index 1cb3f9f..a06b754 100644
+--- a/editor/icons/CurveOutIn.svg
++++ b/editor/icons/CurveOutIn.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><path fill="none" stroke="#ff4596" stroke-linecap="round" stroke-width="2" d="M2 10c0-5 8-3 8-8"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><path fill="none" stroke="#ff8a3d" stroke-linecap="round" stroke-width="2" d="M2 10c0-5 8-3 8-8"/></svg>
+diff --git a/editor/icons/DefaultProjectIcon.svg b/editor/icons/DefaultProjectIcon.svg
+index c6bbb7d..2151ab6 100644
+--- a/editor/icons/DefaultProjectIcon.svg
++++ b/editor/icons/DefaultProjectIcon.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128"><rect width="124" height="124" x="2" y="2" fill="#363d52" stroke="#212532" stroke-width="4" rx="14"/><g fill="#fff" transform="translate(12.322 12.322)scale(.101)"><path d="M105 673v33q407 354 814 0v-33z"/><path fill="#478cbf" d="m105 673 152 14q12 1 15 14l4 67 132 10 8-61q2-11 15-15h162q13 4 15 15l8 61 132-10 4-67q3-13 15-14l152-14V427q30-39 56-81-35-59-83-108-43 20-82 47-40-37-88-64 7-51 8-102-59-28-123-42-26 43-46 89-49-7-98 0-20-46-46-89-64 14-123 42 1 51 8 102-48 27-88 64-39-27-82-47-48 49-83 108 26 42 56 81zm0 33v39c0 276 813 276 814 0v-39l-134 12-5 69q-2 10-14 13l-162 11q-12 0-16-11l-10-65H446l-10 65q-4 11-16 11l-162-11q-12-3-14-13l-5-69z"/><path d="M483 600c0 34 58 34 58 0v-86c0-34-58-34-58 0z"/><circle cx="725" cy="526" r="90"/><circle cx="299" cy="526" r="90"/></g><g fill="#414042" transform="translate(12.322 12.322)scale(.101)"><circle cx="307" cy="532" r="60"/><circle cx="717" cy="532" r="60"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128"><rect x="2" y="2" width="124" height="124" rx="14" fill="#26292F"/><g transform="translate(19.088,14.000) scale(0.17544)"><g transform="translate(0.000000,570.000000) scale(0.100000,-0.100000)"><path fill="#fff" d="M2534 5656 c-78 -13 -97 -24 -121 -70 -18 -35 -55 -206 -84 -382 -15 -95 -10 -91 -140 -129 -140 -40 -180 -57 -351 -141 -47 -23 -116 -59 -153 -79 l-65 -37 -38 29 c-20 15 -50 37 -67 49 -16 11 -86 59 -154 107 -173 122 -193 122 -345 -8 -131 -110 -389 -385 -407 -433 -21 -54 -11 -94 41 -167 60 -84 144 -209 194 -288 l37 -59 -33 -56 c-49 -82 -156 -304 -162 -336 -2 -6 -12 -42 -24 -81 -11 -38 -28 -96 -36 -127 -18 -65 -23 -67 -167 -92 -247 -43 -356 -73 -380 -106 -58 -78 -64 -640 -10 -783 15 -38 67 -60 206 -86 194 -36 329 -62 330 -64 1 -1 14 -47 29 -101 44 -157 136 -373 220 -518 l27 -47 -74 -113 c-42 -62 -94 -140 -118 -173 -84 -117 -89 -127 -89 -164 0 -66 51 -133 249 -331 308 -308 316 -310 512 -173 68 47 157 109 196 136 l73 50 57 -35 c142 -87 325 -167 534 -231 l85 -27 18 -88 c27 -130 33 -161 45 -227 17 -97 41 -179 56 -194 56 -56 694 -72 809 -20 29 13 55 49 61 82 3 12 11 54 20 92 8 39 26 124 39 190 34 170 32 168 108 189 137 38 381 145 563 246 l40 23 45 -32 c146 -102 180 -126 225 -161 106 -79 177 -98 233 -63 58 37 193 157 307 275 246 255 255 280 152 429 -36 52 -100 144 -143 206 l-77 112 77 149 c69 136 146 316 146 342 0 6 -74 10 -219 10 l-218 0 -34 -77 c-37 -87 -146 -280 -187 -333 -15 -19 -35 -47 -44 -61 -68 -107 -305 -318 -488 -434 -91 -59 -123 -75 -255 -135 -62 -28 -252 -92 -315 -106 -19 -4 -39 -9 -45 -10 -185 -42 -584 -42 -770 0 -11 2 -41 9 -67 15 -353 81 -752 335 -998 636 -105 129 -257 377 -283 461 -3 10 -24 73 -46 138 -23 66 -44 133 -47 150 -2 17 -8 40 -11 51 -8 26 -9 28 -28 170 -21 152 -15 423 12 555 4 19 7 42 8 50 1 8 5 25 9 37 4 13 10 35 12 50 19 102 132 382 200 493 440 721 1212 1065 2021 899 594 -122 1104 -549 1341 -1121 l12 -28 219 0 220 0 -15 52 c-23 75 -98 249 -156 358 l-50 95 55 85 c31 47 84 125 119 174 106 150 124 197 96 249 -41 77 -329 381 -449 473 -117 89 -142 85 -339 -61 -41 -30 -108 -78 -149 -105 l-73 -50 -77 44 c-158 93 -314 158 -575 239 l-39 12 -29 140 c-15 77 -37 181 -47 230 -29 144 -36 151 -171 172 -106 16 -498 15 -596 -1z M2680 4614 c-14 -2 -59 -9 -100 -15 -177 -27 -396 -99 -550 -181 -404 -218 -714 -584 -860 -1018 -30 -88 -37 -119 -61 -255 -49 -280 -34 -493 60 -840 16 -61 74 -193 128 -295 260 -485 699 -801 1268 -911 94 -19 466 -19 555 -1 606 125 1033 439 1289 950 l51 102 -173 0 -174 0 -68 -106 c-207 -322 -574 -561 -967 -629 -132 -23 -370 -20 -499 5 -457 90 -826 374 -1036 795 -168 336 -191 816 -54 1140 87 206 131 282 242 420 176 218 472 410 719 469 325 77 486 76 810 -2 50 -12 199 -77 282 -123 183 -101 379 -282 501 -466 l69 -103 169 0 c189 0 175 -8 137 78 -87 197 -293 456 -483 609 -211 168 -484 295 -765 353 -100 21 -416 37 -490 24z M2279 3257 c-130 -54 -227 -176 -267 -337 -7 -25 -23 -88 -37 -140 -75 -288 -69 -465 17 -547 109 -102 177 -78 457 160 150 128 185 141 369 146 223 5 254 -6 406 -138 196 -171 274 -222 345 -223 110 -1 191 114 191 271 0 144 -75 473 -135 591 -101 201 -282 282 -475 215 -167 -58 -170 -59 -310 -58 -131 0 -139 2 -259 42 -148 49 -215 53 -302 18z m1065 -168 c43 -20 44 -91 3 -136 -59 -66 -167 21 -125 100 24 46 70 59 122 36z m-906 -21 c7 -7 12 -39 12 -75 l0 -63 59 0 c76 0 111 -25 111 -78 0 -62 -28 -82 -114 -82 l-56 0 0 -63 c0 -75 -9 -87 -70 -87 -61 0 -70 12 -70 87 l0 63 -60 0 c-75 0 -100 20 -100 82 0 62 20 78 97 78 l63 0 0 63 c0 36 5 68 12 75 16 16 100 16 116 0z m759 -177 c13 -19 23 -37 23 -41 0 -32 -49 -75 -87 -78 -51 -4 -100 48 -89 93 19 74 111 89 153 26z m327 18 c57 -45 18 -139 -58 -139 -55 0 -81 26 -81 82 0 71 79 104 139 57z m-168 -170 c20 -17 28 -73 13 -100 -39 -75 -149 -41 -149 46 0 62 86 96 136 54z"/></g></g></svg>
+diff --git a/editor/icons/FogMaterial.svg b/editor/icons/FogMaterial.svg
+index 6bca53a..34a4463 100644
+--- a/editor/icons/FogMaterial.svg
++++ b/editor/icons/FogMaterial.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M2.5 8S1 8 1 6.5 3 5 3 5s0-4 3.5-4S10 4 10 4s1.26-2 3-1 .5 3 .5 3S15 6 15 7s-1 1-1 1z"/><path stroke="url(#a)" stroke-linecap="round" d="M4.5 9.5h8m-9 2h5m2 0H13m-7.5 2h5"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M2.5 8S1 8 1 6.5 3 5 3 5s0-4 3.5-4S10 4 10 4s1.26-2 3-1 .5 3 .5 3S15 6 15 7s-1 1-1 1z"/><path stroke="url(#a)" stroke-linecap="round" d="M4.5 9.5h8m-9 2h5m2 0H13m-7.5 2h5"/></svg>
+diff --git a/editor/icons/Godot.svg b/editor/icons/Godot.svg
+index 1b18dd6..23e276c 100644
+--- a/editor/icons/Godot.svg
++++ b/editor/icons/Godot.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><g fill="#fff" transform="scale(.01563)"><path d="M105 673v33q407 354 814 0v-33z"/><path fill="#478cbf" d="m105 673 152 14q12 1 15 14l4 67 132 10 8-61q2-11 15-15h162q13 4 15 15l8 61 132-10 4-67q3-13 15-14l152-14V427q30-39 56-81-35-59-83-108-43 20-82 47-40-37-88-64 7-51 8-102-59-28-123-42-26 43-46 89-49-7-98 0-20-46-46-89-64 14-123 42 1 51 8 102-48 27-88 64-39-27-82-47-48 49-83 108 26 42 56 81zm0 33v39c0 276 813 276 814 0v-39l-134 12-5 69q-2 10-14 13l-162 11q-12 0-16-11l-10-65H446l-10 65q-4 11-16 11l-162-11q-12-3-14-13l-5-69z"/><path d="M483 600c0 34 58 34 58 0v-86c0-34-58-34-58 0z"/><circle cx="725" cy="526" r="90"/><circle cx="299" cy="526" r="90"/></g><g fill="#414042" transform="scale(.01563)"><circle cx="307" cy="532" r="60"/><circle cx="717" cy="532" r="60"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="14 14 100 100"><g transform="translate(19.088,14.000) scale(0.17544)"><g transform="translate(0.000000,570.000000) scale(0.100000,-0.100000)"><path fill="#ff5a36" d="M2534 5656 c-78 -13 -97 -24 -121 -70 -18 -35 -55 -206 -84 -382 -15 -95 -10 -91 -140 -129 -140 -40 -180 -57 -351 -141 -47 -23 -116 -59 -153 -79 l-65 -37 -38 29 c-20 15 -50 37 -67 49 -16 11 -86 59 -154 107 -173 122 -193 122 -345 -8 -131 -110 -389 -385 -407 -433 -21 -54 -11 -94 41 -167 60 -84 144 -209 194 -288 l37 -59 -33 -56 c-49 -82 -156 -304 -162 -336 -2 -6 -12 -42 -24 -81 -11 -38 -28 -96 -36 -127 -18 -65 -23 -67 -167 -92 -247 -43 -356 -73 -380 -106 -58 -78 -64 -640 -10 -783 15 -38 67 -60 206 -86 194 -36 329 -62 330 -64 1 -1 14 -47 29 -101 44 -157 136 -373 220 -518 l27 -47 -74 -113 c-42 -62 -94 -140 -118 -173 -84 -117 -89 -127 -89 -164 0 -66 51 -133 249 -331 308 -308 316 -310 512 -173 68 47 157 109 196 136 l73 50 57 -35 c142 -87 325 -167 534 -231 l85 -27 18 -88 c27 -130 33 -161 45 -227 17 -97 41 -179 56 -194 56 -56 694 -72 809 -20 29 13 55 49 61 82 3 12 11 54 20 92 8 39 26 124 39 190 34 170 32 168 108 189 137 38 381 145 563 246 l40 23 45 -32 c146 -102 180 -126 225 -161 106 -79 177 -98 233 -63 58 37 193 157 307 275 246 255 255 280 152 429 -36 52 -100 144 -143 206 l-77 112 77 149 c69 136 146 316 146 342 0 6 -74 10 -219 10 l-218 0 -34 -77 c-37 -87 -146 -280 -187 -333 -15 -19 -35 -47 -44 -61 -68 -107 -305 -318 -488 -434 -91 -59 -123 -75 -255 -135 -62 -28 -252 -92 -315 -106 -19 -4 -39 -9 -45 -10 -185 -42 -584 -42 -770 0 -11 2 -41 9 -67 15 -353 81 -752 335 -998 636 -105 129 -257 377 -283 461 -3 10 -24 73 -46 138 -23 66 -44 133 -47 150 -2 17 -8 40 -11 51 -8 26 -9 28 -28 170 -21 152 -15 423 12 555 4 19 7 42 8 50 1 8 5 25 9 37 4 13 10 35 12 50 19 102 132 382 200 493 440 721 1212 1065 2021 899 594 -122 1104 -549 1341 -1121 l12 -28 219 0 220 0 -15 52 c-23 75 -98 249 -156 358 l-50 95 55 85 c31 47 84 125 119 174 106 150 124 197 96 249 -41 77 -329 381 -449 473 -117 89 -142 85 -339 -61 -41 -30 -108 -78 -149 -105 l-73 -50 -77 44 c-158 93 -314 158 -575 239 l-39 12 -29 140 c-15 77 -37 181 -47 230 -29 144 -36 151 -171 172 -106 16 -498 15 -596 -1z M2680 4614 c-14 -2 -59 -9 -100 -15 -177 -27 -396 -99 -550 -181 -404 -218 -714 -584 -860 -1018 -30 -88 -37 -119 -61 -255 -49 -280 -34 -493 60 -840 16 -61 74 -193 128 -295 260 -485 699 -801 1268 -911 94 -19 466 -19 555 -1 606 125 1033 439 1289 950 l51 102 -173 0 -174 0 -68 -106 c-207 -322 -574 -561 -967 -629 -132 -23 -370 -20 -499 5 -457 90 -826 374 -1036 795 -168 336 -191 816 -54 1140 87 206 131 282 242 420 176 218 472 410 719 469 325 77 486 76 810 -2 50 -12 199 -77 282 -123 183 -101 379 -282 501 -466 l69 -103 169 0 c189 0 175 -8 137 78 -87 197 -293 456 -483 609 -211 168 -484 295 -765 353 -100 21 -416 37 -490 24z M2279 3257 c-130 -54 -227 -176 -267 -337 -7 -25 -23 -88 -37 -140 -75 -288 -69 -465 17 -547 109 -102 177 -78 457 160 150 128 185 141 369 146 223 5 254 -6 406 -138 196 -171 274 -222 345 -223 110 -1 191 114 191 271 0 144 -75 473 -135 591 -101 201 -282 282 -475 215 -167 -58 -170 -59 -310 -58 -131 0 -139 2 -259 42 -148 49 -215 53 -302 18z m1065 -168 c43 -20 44 -91 3 -136 -59 -66 -167 21 -125 100 24 46 70 59 122 36z m-906 -21 c7 -7 12 -39 12 -75 l0 -63 59 0 c76 0 111 -25 111 -78 0 -62 -28 -82 -114 -82 l-56 0 0 -63 c0 -75 -9 -87 -70 -87 -61 0 -70 12 -70 87 l0 63 -60 0 c-75 0 -100 20 -100 82 0 62 20 78 97 78 l63 0 0 63 c0 36 5 68 12 75 16 16 100 16 116 0z m759 -177 c13 -19 23 -37 23 -41 0 -32 -49 -75 -87 -78 -51 -4 -100 48 -89 93 19 74 111 89 153 26z m327 18 c57 -45 18 -139 -58 -139 -55 0 -81 26 -81 82 0 71 79 104 139 57z m-168 -170 c20 -17 28 -73 13 -100 -39 -75 -149 -41 -149 46 0 62 86 96 136 54z"/></g></g></svg>
+\ No newline at end of file
+diff --git a/editor/icons/GodotFile.svg b/editor/icons/GodotFile.svg
+index 61404e4..835270d 100644
+--- a/editor/icons/GodotFile.svg
++++ b/editor/icons/GodotFile.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><g fill="#fff" transform="matrix(.03 0 0 .03 16.65 21.75)"><path d="M105 673v33q407 354 814 0v-33z"/><path fill="#478cbf" d="m105 673 152 14q12 1 15 14l4 67 132 10 8-61q2-11 15-15h162q13 4 15 15l8 61 132-10 4-67q3-13 15-14l152-14V427q30-39 56-81-35-59-83-108-43 20-82 47-40-37-88-64 7-51 8-102-59-28-123-42-26 43-46 89-49-7-98 0-20-46-46-89-64 14-123 42 1 51 8 102-48 27-88 64-39-27-82-47-48 49-83 108 26 42 56 81zm0 33v39c0 276 813 276 814 0v-39l-134 12-5 69q-2 10-14 13l-162 11q-12 0-16-11l-10-65H446l-10 65q-4 11-16 11l-162-11q-12-3-14-13l-5-69z"/><path d="M483 600c0 34 58 34 58 0v-86c0-34-58-34-58 0z"/><circle cx="725" cy="526" r="90"/><circle cx="299" cy="526" r="90"/></g><g fill="#414042" transform="matrix(.03 0 0 .03 16.65 21.75)"><circle cx="307" cy="532" r="60"/><circle cx="717" cy="532" r="60"/></g><path fill="#fff" fill-opacity=".6" d="M14 5a4 4 0 0 0-4 4v46a4 4 0 0 0 4 4h36a4 4 0 0 0 4-4V22a1 1 0 0 0-.285-.707l-16-16A1 1 0 0 0 37 5zm0 2h22v12a4 4 0 0 0 4 4h12v32a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2V9a2 2 0 0 1 2-2z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="14 14 100 100"><g transform="translate(19.088,14.000) scale(0.17544)"><g transform="translate(0.000000,570.000000) scale(0.100000,-0.100000)"><path fill="#e0e0e0" d="M2534 5656 c-78 -13 -97 -24 -121 -70 -18 -35 -55 -206 -84 -382 -15 -95 -10 -91 -140 -129 -140 -40 -180 -57 -351 -141 -47 -23 -116 -59 -153 -79 l-65 -37 -38 29 c-20 15 -50 37 -67 49 -16 11 -86 59 -154 107 -173 122 -193 122 -345 -8 -131 -110 -389 -385 -407 -433 -21 -54 -11 -94 41 -167 60 -84 144 -209 194 -288 l37 -59 -33 -56 c-49 -82 -156 -304 -162 -336 -2 -6 -12 -42 -24 -81 -11 -38 -28 -96 -36 -127 -18 -65 -23 -67 -167 -92 -247 -43 -356 -73 -380 -106 -58 -78 -64 -640 -10 -783 15 -38 67 -60 206 -86 194 -36 329 -62 330 -64 1 -1 14 -47 29 -101 44 -157 136 -373 220 -518 l27 -47 -74 -113 c-42 -62 -94 -140 -118 -173 -84 -117 -89 -127 -89 -164 0 -66 51 -133 249 -331 308 -308 316 -310 512 -173 68 47 157 109 196 136 l73 50 57 -35 c142 -87 325 -167 534 -231 l85 -27 18 -88 c27 -130 33 -161 45 -227 17 -97 41 -179 56 -194 56 -56 694 -72 809 -20 29 13 55 49 61 82 3 12 11 54 20 92 8 39 26 124 39 190 34 170 32 168 108 189 137 38 381 145 563 246 l40 23 45 -32 c146 -102 180 -126 225 -161 106 -79 177 -98 233 -63 58 37 193 157 307 275 246 255 255 280 152 429 -36 52 -100 144 -143 206 l-77 112 77 149 c69 136 146 316 146 342 0 6 -74 10 -219 10 l-218 0 -34 -77 c-37 -87 -146 -280 -187 -333 -15 -19 -35 -47 -44 -61 -68 -107 -305 -318 -488 -434 -91 -59 -123 -75 -255 -135 -62 -28 -252 -92 -315 -106 -19 -4 -39 -9 -45 -10 -185 -42 -584 -42 -770 0 -11 2 -41 9 -67 15 -353 81 -752 335 -998 636 -105 129 -257 377 -283 461 -3 10 -24 73 -46 138 -23 66 -44 133 -47 150 -2 17 -8 40 -11 51 -8 26 -9 28 -28 170 -21 152 -15 423 12 555 4 19 7 42 8 50 1 8 5 25 9 37 4 13 10 35 12 50 19 102 132 382 200 493 440 721 1212 1065 2021 899 594 -122 1104 -549 1341 -1121 l12 -28 219 0 220 0 -15 52 c-23 75 -98 249 -156 358 l-50 95 55 85 c31 47 84 125 119 174 106 150 124 197 96 249 -41 77 -329 381 -449 473 -117 89 -142 85 -339 -61 -41 -30 -108 -78 -149 -105 l-73 -50 -77 44 c-158 93 -314 158 -575 239 l-39 12 -29 140 c-15 77 -37 181 -47 230 -29 144 -36 151 -171 172 -106 16 -498 15 -596 -1z M2680 4614 c-14 -2 -59 -9 -100 -15 -177 -27 -396 -99 -550 -181 -404 -218 -714 -584 -860 -1018 -30 -88 -37 -119 -61 -255 -49 -280 -34 -493 60 -840 16 -61 74 -193 128 -295 260 -485 699 -801 1268 -911 94 -19 466 -19 555 -1 606 125 1033 439 1289 950 l51 102 -173 0 -174 0 -68 -106 c-207 -322 -574 -561 -967 -629 -132 -23 -370 -20 -499 5 -457 90 -826 374 -1036 795 -168 336 -191 816 -54 1140 87 206 131 282 242 420 176 218 472 410 719 469 325 77 486 76 810 -2 50 -12 199 -77 282 -123 183 -101 379 -282 501 -466 l69 -103 169 0 c189 0 175 -8 137 78 -87 197 -293 456 -483 609 -211 168 -484 295 -765 353 -100 21 -416 37 -490 24z M2279 3257 c-130 -54 -227 -176 -267 -337 -7 -25 -23 -88 -37 -140 -75 -288 -69 -465 17 -547 109 -102 177 -78 457 160 150 128 185 141 369 146 223 5 254 -6 406 -138 196 -171 274 -222 345 -223 110 -1 191 114 191 271 0 144 -75 473 -135 591 -101 201 -282 282 -475 215 -167 -58 -170 -59 -310 -58 -131 0 -139 2 -259 42 -148 49 -215 53 -302 18z m1065 -168 c43 -20 44 -91 3 -136 -59 -66 -167 21 -125 100 24 46 70 59 122 36z m-906 -21 c7 -7 12 -39 12 -75 l0 -63 59 0 c76 0 111 -25 111 -78 0 -62 -28 -82 -114 -82 l-56 0 0 -63 c0 -75 -9 -87 -70 -87 -61 0 -70 12 -70 87 l0 63 -60 0 c-75 0 -100 20 -100 82 0 62 20 78 97 78 l63 0 0 63 c0 36 5 68 12 75 16 16 100 16 116 0z m759 -177 c13 -19 23 -37 23 -41 0 -32 -49 -75 -87 -78 -51 -4 -100 48 -89 93 19 74 111 89 153 26z m327 18 c57 -45 18 -139 -58 -139 -55 0 -81 26 -81 82 0 71 79 104 139 57z m-168 -170 c20 -17 28 -73 13 -100 -39 -75 -149 -41 -149 46 0 62 86 96 136 54z"/></g></g></svg>
+\ No newline at end of file
+diff --git a/editor/icons/GodotMonochrome.svg b/editor/icons/GodotMonochrome.svg
+index d5474ec..835270d 100644
+--- a/editor/icons/GodotMonochrome.svg
++++ b/editor/icons/GodotMonochrome.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><g fill="#fff" transform="scale(.01563)"><path d="m105 673 152 14q12 1 15 14l4 67 132 10 8-61q2-11 15-15h162q13 4 15 15l8 61 132-10 4-67q3-13 15-14l152-14V427q30-39 56-81-35-59-83-108-43 20-82 47-40-37-88-64 7-51 8-102-59-28-123-42-26 43-46 89-49-7-98 0-20-46-46-89-64 14-123 42 1 51 8 102-48 27-88 64-39-27-82-47-48 49-83 108 26 42 56 81zm0 33v39c0 276 813 276 814 0v-39l-134 12-5 69q-2 10-14 13l-162 11q-12 0-16-11l-10-65H446l-10 65q-4 11-16 11l-162-11q-12-3-14-13l-5-69zM725 436a90 90 0 0 1 0 180 90 90 0 0 1 0-180zM299 436a90 90 0 0 1 0 180 90 90 0 0 1 0-180zM483 514c0-34 58-34 58 0v86c0 34-58 34-58 0z"/><circle cx="307" cy="532" r="60"/><circle cx="717" cy="532" r="60"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="14 14 100 100"><g transform="translate(19.088,14.000) scale(0.17544)"><g transform="translate(0.000000,570.000000) scale(0.100000,-0.100000)"><path fill="#e0e0e0" d="M2534 5656 c-78 -13 -97 -24 -121 -70 -18 -35 -55 -206 -84 -382 -15 -95 -10 -91 -140 -129 -140 -40 -180 -57 -351 -141 -47 -23 -116 -59 -153 -79 l-65 -37 -38 29 c-20 15 -50 37 -67 49 -16 11 -86 59 -154 107 -173 122 -193 122 -345 -8 -131 -110 -389 -385 -407 -433 -21 -54 -11 -94 41 -167 60 -84 144 -209 194 -288 l37 -59 -33 -56 c-49 -82 -156 -304 -162 -336 -2 -6 -12 -42 -24 -81 -11 -38 -28 -96 -36 -127 -18 -65 -23 -67 -167 -92 -247 -43 -356 -73 -380 -106 -58 -78 -64 -640 -10 -783 15 -38 67 -60 206 -86 194 -36 329 -62 330 -64 1 -1 14 -47 29 -101 44 -157 136 -373 220 -518 l27 -47 -74 -113 c-42 -62 -94 -140 -118 -173 -84 -117 -89 -127 -89 -164 0 -66 51 -133 249 -331 308 -308 316 -310 512 -173 68 47 157 109 196 136 l73 50 57 -35 c142 -87 325 -167 534 -231 l85 -27 18 -88 c27 -130 33 -161 45 -227 17 -97 41 -179 56 -194 56 -56 694 -72 809 -20 29 13 55 49 61 82 3 12 11 54 20 92 8 39 26 124 39 190 34 170 32 168 108 189 137 38 381 145 563 246 l40 23 45 -32 c146 -102 180 -126 225 -161 106 -79 177 -98 233 -63 58 37 193 157 307 275 246 255 255 280 152 429 -36 52 -100 144 -143 206 l-77 112 77 149 c69 136 146 316 146 342 0 6 -74 10 -219 10 l-218 0 -34 -77 c-37 -87 -146 -280 -187 -333 -15 -19 -35 -47 -44 -61 -68 -107 -305 -318 -488 -434 -91 -59 -123 -75 -255 -135 -62 -28 -252 -92 -315 -106 -19 -4 -39 -9 -45 -10 -185 -42 -584 -42 -770 0 -11 2 -41 9 -67 15 -353 81 -752 335 -998 636 -105 129 -257 377 -283 461 -3 10 -24 73 -46 138 -23 66 -44 133 -47 150 -2 17 -8 40 -11 51 -8 26 -9 28 -28 170 -21 152 -15 423 12 555 4 19 7 42 8 50 1 8 5 25 9 37 4 13 10 35 12 50 19 102 132 382 200 493 440 721 1212 1065 2021 899 594 -122 1104 -549 1341 -1121 l12 -28 219 0 220 0 -15 52 c-23 75 -98 249 -156 358 l-50 95 55 85 c31 47 84 125 119 174 106 150 124 197 96 249 -41 77 -329 381 -449 473 -117 89 -142 85 -339 -61 -41 -30 -108 -78 -149 -105 l-73 -50 -77 44 c-158 93 -314 158 -575 239 l-39 12 -29 140 c-15 77 -37 181 -47 230 -29 144 -36 151 -171 172 -106 16 -498 15 -596 -1z M2680 4614 c-14 -2 -59 -9 -100 -15 -177 -27 -396 -99 -550 -181 -404 -218 -714 -584 -860 -1018 -30 -88 -37 -119 -61 -255 -49 -280 -34 -493 60 -840 16 -61 74 -193 128 -295 260 -485 699 -801 1268 -911 94 -19 466 -19 555 -1 606 125 1033 439 1289 950 l51 102 -173 0 -174 0 -68 -106 c-207 -322 -574 -561 -967 -629 -132 -23 -370 -20 -499 5 -457 90 -826 374 -1036 795 -168 336 -191 816 -54 1140 87 206 131 282 242 420 176 218 472 410 719 469 325 77 486 76 810 -2 50 -12 199 -77 282 -123 183 -101 379 -282 501 -466 l69 -103 169 0 c189 0 175 -8 137 78 -87 197 -293 456 -483 609 -211 168 -484 295 -765 353 -100 21 -416 37 -490 24z M2279 3257 c-130 -54 -227 -176 -267 -337 -7 -25 -23 -88 -37 -140 -75 -288 -69 -465 17 -547 109 -102 177 -78 457 160 150 128 185 141 369 146 223 5 254 -6 406 -138 196 -171 274 -222 345 -223 110 -1 191 114 191 271 0 144 -75 473 -135 591 -101 201 -282 282 -475 215 -167 -58 -170 -59 -310 -58 -131 0 -139 2 -259 42 -148 49 -215 53 -302 18z m1065 -168 c43 -20 44 -91 3 -136 -59 -66 -167 21 -125 100 24 46 70 59 122 36z m-906 -21 c7 -7 12 -39 12 -75 l0 -63 59 0 c76 0 111 -25 111 -78 0 -62 -28 -82 -114 -82 l-56 0 0 -63 c0 -75 -9 -87 -70 -87 -61 0 -70 12 -70 87 l0 63 -60 0 c-75 0 -100 20 -100 82 0 62 20 78 97 78 l63 0 0 63 c0 36 5 68 12 75 16 16 100 16 116 0z m759 -177 c13 -19 23 -37 23 -41 0 -32 -49 -75 -87 -78 -51 -4 -100 48 -89 93 19 74 111 89 153 26z m327 18 c57 -45 18 -139 -58 -139 -55 0 -81 26 -81 82 0 71 79 104 139 57z m-168 -170 c20 -17 28 -73 13 -100 -39 -75 -149 -41 -149 46 0 62 86 96 136 54z"/></g></g></svg>
+\ No newline at end of file
+diff --git a/editor/icons/LabelSettings.svg b/editor/icons/LabelSettings.svg
+index 0ce9efa..e05785a 100644
+--- a/editor/icons/LabelSettings.svg
++++ b/editor/icons/LabelSettings.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="#8eef97" d="M6 3a1 1 0 0 0-.707.293l-4 4a1 1 0 0 0 0 1.414l4 4A1 1 0 0 0 6 13h2.184C7.25 10.75 9.75 8.75 11.25 6.5a.85.85 0 0 1 1.5 0c1.5 2.25 2 2.5 2.25 3V4a1 1 0 0 0-1-1H6zM5 7a1 1 0 0 1 0 2 1 1 0 0 1 0-2z"/><path fill="url(#a)" d="M12 7c-.429.746-.946 1.387-1.429 2-.571.69-1.066 1.342-1.34 2-.138.326-.231.656-.231 1s.072.686.184 1c.413 1.163 1.512 2 2.816 2s2.402-.837 2.816-2c.112-.314.184-.656.184-1s-.094-.674-.231-1c-.275-.658-.77-1.31-1.34-2-.484-.613-1-1.254-1.43-2z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="#8eef97" d="M6 3a1 1 0 0 0-.707.293l-4 4a1 1 0 0 0 0 1.414l4 4A1 1 0 0 0 6 13h2.184C7.25 10.75 9.75 8.75 11.25 6.5a.85.85 0 0 1 1.5 0c1.5 2.25 2 2.5 2.25 3V4a1 1 0 0 0-1-1H6zM5 7a1 1 0 0 1 0 2 1 1 0 0 1 0-2z"/><path fill="url(#a)" d="M12 7c-.429.746-.946 1.387-1.429 2-.571.69-1.066 1.342-1.34 2-.138.326-.231.656-.231 1s.072.686.184 1c.413 1.163 1.512 2 2.816 2s2.402-.837 2.816-2c.112-.314.184-.656.184-1s-.094-.674-.231-1c-.275-.658-.77-1.31-1.34-2-.484-.613-1-1.254-1.43-2z"/></svg>
+diff --git a/editor/icons/Logo.svg b/editor/icons/Logo.svg
+index baf05dd..0a6adbc 100644
+--- a/editor/icons/Logo.svg
++++ b/editor/icons/Logo.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="187" height="69"><path fill="#fff" d="M96.116 30.781c-1.847-.029-3.96.356-3.96.356v3.605h2.125l-.024 1.606q0 .893-1.767.894-1.767-.001-3.12-1.493-1.358-1.495-1.356-4.372 0-2.884 1.32-4.255 1.32-1.372 3.448-1.372a6.3 6.3 0 0 1 1.852.292q.96.291 1.287.546c.217.176.422.258.618.258q.29.002.94-.685.654-.687 1.169-2.074c.342-.929.514-1.64.514-2.145 0-.501-.011-.847-.034-1.029q-.72-.788-2.66-1.252-1.936-.464-4.338-.463-5.282 0-8.265 3.327-2.986 3.328-2.985 8.644 0 6.244 3.051 9.467 3.055 3.224 8.028 3.223 2.674 0 4.75-.463 2.075-.462 2.762-.943l.137-10.734c0-.623-1.646-.906-3.492-.938m17.018-5.01q-1.645 0-2.762 1.509-1.114 1.509-1.114 4.234 0 2.73 1.064 4.186 1.063 1.46 2.795 1.46t2.812-1.478q1.081-1.473 1.082-4.218c.001-2.745-.373-3.237-1.116-4.22q-1.114-1.473-2.761-1.473m-.017 18.074q-4.819 0-7.856-3.153-3.033-3.156-3.033-9.21 0-6.056 3.068-9.178 3.07-3.12 7.924-3.12 4.854-.002 7.837 3.072c1.991 2.045 2.985 5.146 2.985 9.294q0 6.224-3.053 9.263-3.053 3.032-7.872 3.032M133.71 26.01v10.26q0 .717.104.907.103.189.616.189 1.888 0 2.865-1.408.978-1.404.976-4.68-.001-3.278-1.01-4.27-1.013-.996-3.208-.998zm-6.585 15.917V21.348q-.001-.858.43-1.359.427-.496 1.114-.497h5.728q5.454.001 8.281 2.747 2.832 2.742 2.832 8.642 0 12.622-10.772 12.622h-5.864q-1.749.001-1.75-1.577m31.623-16.155q-1.648 0-2.763 1.509-1.113 1.509-1.113 4.234 0 2.73 1.063 4.186 1.062 1.46 2.795 1.46c1.733 0 2.093-.492 2.813-1.478q1.08-1.473 1.081-4.218c.001-2.745-.372-3.237-1.115-4.22q-1.114-1.473-2.761-1.473m-.018 18.074q-4.819 0-7.854-3.153-3.036-3.156-3.036-9.21 0-6.056 3.069-9.178 3.07-3.12 7.925-3.12 4.853-.002 7.837 3.072c1.99 2.045 2.984 5.146 2.984 9.294q0 6.224-3.053 9.263-3.053 3.032-7.872 3.032m23.773-.842c0 .454-1.13.685-3.395.685q-3.396-.001-3.397-.685v-17.22h-4.115q-.584.001-.823-1.58a11 11 0 0 1-.101-1.542q-.001-.787.1-1.543c.16-1.05.435-1.58.824-1.58h14.92q.584.002.825 1.58a11.6 11.6 0 0 1 0 3.086q-.242 1.58-.824 1.579h-4.014z"/><path fill="#e0e0e0" d="M88.866 57.973q-.284.585-1.048 1.069-.764.486-1.942.486-1.554.002-2.503-.987-.946-.983-.947-2.833v-3.073q0-1.808.895-2.776c.596-.64 1.395-.966 2.392-.966q1.462.002 2.265.764.8.765.837 2.128l-.013.04h-.796q-.041-1.042-.61-1.612-.568-.565-1.683-.566-1.128 0-1.782.765-.652.762-.651 2.215v3.091q0 1.507.702 2.3.701.785 1.894.785.873.001 1.398-.313.526-.312.732-.763v-2.692h-2.144v-.748h3.004zm3.95.789q.708.001 1.26-.406.55-.41.777-1.04v-1.661H93.49q-.87 0-1.393.493a1.6 1.6 0 0 0-.522 1.22q0 .616.327 1.006.327.389.915.388m2.165.62a20 20 0 0 1-.097-.652 4 4 0 0 1-.03-.518 3 3 0 0 1-.906.945q-.555.374-1.238.373-.952 0-1.47-.591-.517-.594-.518-1.603 0-1.07.751-1.707.753-.636 2.038-.636h1.342v-.943q-.001-.815-.41-1.28-.415-.457-1.152-.459-.687 0-1.133.441a1.46 1.46 0 0 0-.442 1.078l-.797-.007-.014-.042q-.033-.865.659-1.544.69-.678 1.77-.677 1.064 0 1.719.646.65.653.651 1.86v3.767q0 .412.037.795a5 5 0 0 0 .127.753zm3.415-7.698.072 1.191a2.46 2.46 0 0 1 .808-.989q.505-.345 1.186-.345.697 0 1.17.408.475.408.697 1.237.284-.766.805-1.207.524-.438 1.259-.438 1.01 0 1.566.818.557.819.557 2.518v4.485h-.857v-4.5q-.001-1.413-.384-1.987-.383-.573-1.093-.574-.745-.002-1.165.637-.417.639-.511 1.605v4.82h-.853v-4.497q0-1.381-.393-1.97a1.25 1.25 0 0 0-1.096-.59q-.674.001-1.083.409t-.585 1.119v5.528h-.853v-7.679zm12.414.61q-.801 0-1.317.73c-.516.73-.522 1.089-.536 1.805h3.542v-.328q0-.952-.446-1.58-.449-.628-1.243-.627m.12 7.218q-1.24 0-2.03-.933-.787-.931-.787-2.382V54.92q0-1.454.79-2.42.792-.96 1.907-.959 1.206 0 1.872.858.67.86.67 2.31v.842h-4.395v.639q0 1.115.532 1.856.534.741 1.442.74.631 0 1.09-.22a2.25 2.25 0 0 0 .783-.632l.349.604a2.5 2.5 0 0 1-.9.708q-.548.264-1.322.265m9.375-7.218q-.804 0-1.32.73-.512.73-.535 1.805h3.543V54.5q0-.952-.447-1.58-.446-.629-1.241-.627m.12 7.218q-1.243 0-2.03-.933-.79-.932-.79-2.382V54.92q.001-1.454.79-2.42.794-.96 1.91-.959 1.205 0 1.872.858.668.86.668 2.31v.842h-4.395v.639q0 1.115.535 1.856.53.741 1.44.74.632 0 1.088-.22a2.3 2.3 0 0 0 .787-.632l.347.604a2.5 2.5 0 0 1-.9.708q-.548.264-1.322.265m4.684-7.828.07 1.269q.306-.677.814-1.044a1.97 1.97 0 0 1 1.19-.368q1.028 0 1.576.763.552.764.551 2.374v4.684h-.858v-4.677q0-1.314-.384-1.845-.382-.534-1.113-.533-.655-.001-1.095.43-.441.426-.66 1.144v5.481h-.852v-7.678zm6.72 4.523q0 1.17.447 1.86.445.697 1.348.696.617.001 1.044-.335.424-.338.673-.935V53.69q-.24-.614-.655-.994-.415-.376-1.047-.377-.902 0-1.355.786-.456.79-.455 2.053zm-.86-1.05q0-1.631.66-2.62.659-.984 1.825-.984c.43 0 .81.105 1.132.316.324.207.592.51.807.895l.083-1.068h.723v7.686q0 1.475-.686 2.286c-.46.537-1.111.81-1.953.81q-.454-.001-.976-.14a4 4 0 0 1-.927-.365l.236-.748a2.9 2.9 0 0 0 .774.347 3 3 0 0 0 .879.124q.916 0 1.355-.587.44-.592.44-1.727v-.93a2.3 2.3 0 0 1-.802.795 2.15 2.15 0 0 1-1.1.276q-1.157 0-1.813-.906-.657-.905-.658-2.41zm8.12 4.226h-.862v-7.7h.862zm0-9.892h-.862v-1.213h.862zm2.782 2.193.07 1.269q.307-.677.813-1.044a2 2 0 0 1 1.19-.368q1.03 0 1.58.763.55.764.549 2.374v4.684h-.858v-4.677q0-1.314-.384-1.845-.383-.534-1.114-.533-.654-.001-1.093.43-.441.426-.66 1.144v5.481h-.853v-7.678zm8.499.61q-.804 0-1.317.73-.514.73-.537 1.805h3.543V54.5q0-.952-.446-1.58-.447-.629-1.243-.627m.122 7.218q-1.245 0-2.03-.933-.789-.932-.788-2.382V54.92q0-1.454.79-2.42.792-.96 1.906-.959 1.207 0 1.875.858.666.86.667 2.31v.842h-4.396v.639q.002 1.115.534 1.856.531.741 1.442.74.63 0 1.087-.22a2.25 2.25 0 0 0 .787-.632l.348.604a2.5 2.5 0 0 1-.9.708q-.548.264-1.322.265"/><g fill="#fefefe" transform="translate(-2.69 -2.69)scale(.0727)"><path d="M105 673v33q407 354 814 0v-33z"/><path fill="#478cbf" d="m105 673 152 14q12 1 15 14l4 67 132 10 8-61q2-11 15-15h162q13 4 15 15l8 61 132-10 4-67q3-13 15-14l152-14V427q30-39 56-81-35-59-83-108-43 20-82 47-40-37-88-64 7-51 8-102-59-28-123-42-26 43-46 89-49-7-98 0-20-46-46-89-64 14-123 42 1 51 8 102-48 27-88 64-39-27-82-47-48 49-83 108 26 42 56 81zm0 33v39c0 276 813 276 814 0v-39l-134 12-5 69q-2 10-14 13l-162 11q-12 0-16-11l-10-65H446l-10 65q-4 11-16 11l-162-11q-12-3-14-13l-5-69z"/><path d="M483 600c0 34 58 34 58 0v-86c0-34-58-34-58 0z"/><circle cx="725" cy="526" r="90"/><circle cx="299" cy="526" r="90"/></g><g fill="#414042" transform="translate(-2.69 -2.69)scale(.0727)"><circle cx="307" cy="532" r="60"/><circle cx="717" cy="532" r="60"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="187" height="69" viewBox="0 0 187 69"><g transform="translate(1.000,1.919) scale(0.20556)"><g transform="translate(0.000000,317.000000) scale(0.100000,-0.100000)"><path fill="#fff" d="M1435 3124 c-59 -9 -75 -15 -84 -32 -11 -21 -51 -208 -51 -239 0 -25 -4 -28 -115 -63 -38 -12 -112 -44 -164 -71 -52 -27 -100 -49 -107 -49 -8 0 -58 32 -111 70 -125 90 -137 90 -227 11 -37 -32 -100 -95 -141 -140 -94 -101 -97 -124 -32 -209 24 -31 57 -80 75 -109 l31 -52 -34 -60 c-29 -53 -68 -148 -109 -270 -11 -33 -15 -35 -81 -48 -151 -29 -190 -39 -208 -53 -31 -26 -43 -251 -21 -398 7 -47 35 -67 117 -82 39 -7 96 -18 126 -24 l54 -12 37 -105 c20 -57 53 -137 73 -176 20 -40 37 -78 37 -86 0 -7 -31 -59 -70 -116 -74 -108 -83 -137 -54 -181 25 -37 193 -208 238 -241 58 -43 79 -38 189 41 53 39 103 70 110 70 6 0 55 -22 107 -48 52 -26 134 -60 183 -76 77 -25 88 -32 92 -55 46 -232 49 -243 74 -260 21 -13 57 -16 216 -16 246 0 233 -7 264 151 12 66 25 127 27 136 3 11 35 27 87 44 45 15 125 49 178 76 115 57 111 57 174 13 168 -118 179 -122 231 -83 46 34 183 169 225 221 55 68 52 89 -24 195 -98 134 -95 117 -38 229 27 54 53 115 59 136 l10 37 -117 0 -117 0 -44 -87 c-258 -507 -868 -710 -1375 -456 -286 144 -464 374 -556 718 -24 89 -18 343 10 450 103 388 380 669 756 766 127 33 382 33 497 1 299 -84 523 -261 658 -518 22 -41 40 -81 40 -89 0 -12 22 -15 124 -15 l125 0 -18 53 c-10 28 -37 89 -60 135 -48 95 -51 78 46 221 34 51 63 104 63 116 0 33 -44 88 -168 208 -103 100 -113 107 -151 107 -22 0 -43 -5 -46 -10 -4 -6 -23 -22 -43 -35 -21 -13 -59 -40 -87 -60 -62 -43 -52 -44 -165 13 -52 26 -108 52 -125 58 -66 25 -91 33 -122 39 -28 6 -33 11 -33 34 0 16 -4 41 -9 57 -5 16 -14 56 -21 89 -18 87 -29 112 -53 120 -27 8 -310 15 -352 9z M1390 2535 c-265 -60 -497 -227 -636 -460 -30 -49 -90 -185 -87 -195 0 -3 -3 -13 -8 -23 -6 -10 -12 -33 -14 -52 -3 -19 -9 -55 -15 -81 -13 -55 -12 -234 0 -284 5 -19 12 -50 15 -69 34 -200 204 -452 395 -586 70 -49 216 -117 300 -140 108 -29 339 -32 449 -6 287 70 508 239 643 494 l36 67 -99 0 -98 0 -17 -38 c-10 -20 -63 -83 -118 -138 -153 -154 -301 -220 -518 -231 -180 -10 -308 26 -483 135 -117 73 -258 258 -300 394 -151 486 128 957 621 1047 306 56 653 -107 802 -375 12 -23 19 -24 108 -24 51 0 94 2 94 5 0 16 -64 129 -106 185 -133 182 -334 314 -556 369 -100 24 -313 28 -408 6z M3785 2245 c-185 -54 -234 -139 -242 -415 -8 -254 12 -345 94 -421 94 -88 110 -90 478 -87 l310 3 3 70 c2 38 0 80 -3 92 l-5 23 -278 0 c-399 1 -392 -4 -392 266 0 285 -2 284 379 284 162 0 270 4 282 10 16 9 19 22 19 85 0 116 31 105 -309 104 -196 -1 -309 -6 -336 -14z M4576 2244 c-3 -9 -6 -218 -6 -464 0 -519 -12 -470 114 -470 115 0 106 -17 106 206 l0 194 248 -2 247 -3 5 -195 5 -195 82 -3 c135 -5 123 -48 123 433 0 228 -4 415 -8 415 -5 0 -52 -44 -105 -99 -77 -79 -96 -105 -99 -132 l-3 -34 -247 -3 -248 -2 0 169 c0 93 -3 176 -6 185 -5 13 -24 16 -104 16 -80 0 -99 -3 -104 -16z M5290 2168 c0 -50 1 -89 3 -87 1 3 40 44 87 92 l85 87 -88 0 -87 0 0 -92z M6686 2244 c-3 -9 -6 -199 -6 -422 l0 -407 100 100 100 99 2 166 3 165 79 -150 c43 -82 103 -197 134 -255 77 -147 71 -143 166 -138 101 4 99 2 252 303 l119 234 5 -302 c3 -166 9 -308 14 -316 9 -13 160 -12 183 2 4 3 7 215 5 471 l-2 466 -88 0 c-92 0 -151 -18 -183 -56 -9 -10 -78 -140 -154 -289 -75 -148 -140 -274 -144 -278 -7 -7 -79 126 -264 487 -57 112 -97 136 -223 136 -75 0 -93 -3 -98 -16z M8017 2254 c-4 -4 -7 -150 -7 -325 0 -395 5 -422 97 -521 69 -73 122 -89 318 -95 257 -8 339 9 430 89 91 81 105 146 105 503 l-1 260 -103 -107 -104 -106 -4 -177 -3 -177 -41 -38 c-50 -46 -95 -54 -266 -48 -214 7 -211 3 -218 423 l-5 320 -95 3 c-53 1 -99 0 -103 -4z M8757 2253 c-4 -3 -7 -45 -7 -92 l0 -85 89 85 c48 46 89 87 90 92 1 9 -163 10 -172 0z M5900 2061 c-104 -17 -182 -76 -220 -164 -19 -44 -22 -67 -21 -208 1 -88 4 -167 8 -177 59 -168 121 -197 423 -197 247 0 284 8 348 73 75 78 77 85 79 288 l2 180 -29 62 c-16 34 -33 62 -37 62 -4 0 -39 -28 -77 -63 l-69 -62 2 -146 c3 -206 -11 -219 -224 -219 -203 0 -225 19 -225 193 0 189 21 207 237 207 l139 0 69 70 c38 38 67 71 64 73 -32 28 -356 47 -469 28z M1285 1813 c-78 -20 -144 -114 -170 -242 -2 -9 -8 -28 -13 -42 -20 -51 -26 -212 -9 -245 43 -83 99 -84 204 -6 38 28 79 62 92 76 35 37 120 66 194 66 105 0 145 -18 240 -107 110 -103 167 -117 223 -57 33 34 34 38 34 117 0 45 -6 105 -14 132 -7 28 -13 52 -13 55 -11 103 -97 228 -174 250 -51 15 -79 12 -165 -15 -45 -14 -103 -25 -134 -25 -31 0 -89 11 -134 25 -75 24 -118 29 -161 18z m583 -126 c6 -50 -38 -75 -72 -41 -32 31 -4 77 43 72 20 -2 27 -9 29 -31z m-500 -19 c3 -35 5 -38 36 -38 37 0 56 -15 56 -45 0 -30 -19 -45 -56 -45 -31 0 -33 -3 -36 -37 -3 -36 -5 -38 -38 -38 -33 0 -35 2 -38 38 -3 34 -5 37 -36 37 -37 0 -56 15 -56 45 0 30 19 45 57 45 31 0 33 2 33 33 0 42 7 49 45 45 27 -3 30 -7 33 -40z m404 -55 c22 -20 23 -31 1 -55 -21 -24 -45 -23 -68 2 -40 44 22 94 67 53z m188 1 c10 -11 11 -23 4 -42 -17 -48 -84 -38 -84 12 0 43 53 63 80 30z m-85 -104 c10 -16 -5 -49 -27 -61 -25 -14 -58 13 -58 48 0 40 63 49 85 13z M6793 1406 c-46 -47 -83 -88 -83 -91 0 -3 36 -5 80 -5 94 0 92 -3 88 104 l-3 78 -82 -86z M4543 1035 c-38 -26 -55 -93 -51 -192 7 -161 36 -185 228 -181 l125 3 0 35 0 35 -123 5 c-133 5 -157 16 -150 65 3 19 12 20 133 25 l130 5 3 28 3 27 -120 0 c-133 0 -151 4 -151 31 0 42 37 62 102 55 33 -3 84 -3 114 0 53 7 54 7 54 40 l0 34 -138 0 c-106 0 -142 -3 -159 -15z M5147 1043 c-4 -3 -7 -91 -7 -195 l0 -189 38 3 37 3 5 144 5 143 40 -48 c22 -27 56 -71 75 -97 94 -129 112 -146 157 -147 53 -1 53 -2 53 202 l0 189 -37 -3 -38 -3 3 -110 c1 -60 -1 -124 -5 -141 l-8 -32 -65 85 c-36 47 -78 104 -95 127 -43 61 -65 75 -111 76 -22 0 -44 -3 -47 -7z M5909 1027 c-52 -35 -64 -68 -64 -173 1 -162 48 -199 244 -192 150 5 161 14 161 140 l0 88 -111 0 -110 0 3 -27 c3 -27 5 -28 75 -31 l72 -3 -5 -32 c-10 -58 -8 -57 -98 -57 -47 0 -96 4 -110 10 -32 12 -48 66 -39 137 9 80 19 86 178 91 l135 5 0 33 0 34 -149 0 c-138 0 -150 -2 -182 -23z M6552 858 l3 -193 35 0 35 0 3 193 2 192 -40 0 -40 0 2 -192z M6931 1028 c-8 -16 -11 -75 -9 -193 l3 -170 40 0 40 0 0 143 c0 78 3 142 7 142 4 0 52 -61 108 -135 105 -141 121 -155 167 -155 51 0 53 9 53 208 l0 183 -37 -3 -38 -3 4 -136 c2 -75 -1 -139 -5 -142 -5 -3 -30 23 -56 56 -183 242 -168 227 -224 227 -32 0 -43 -5 -53 -22z M7674 1019 c-28 -29 -29 -33 -32 -149 -6 -193 15 -212 216 -208 l127 3 3 38 3 37 -120 0 c-133 0 -151 7 -151 60 l0 29 133 3 132 3 3 28 3 27 -120 0 c-135 0 -151 4 -151 34 0 41 16 51 82 52 35 0 91 1 126 2 l62 2 0 35 0 35 -143 0 -143 0 -30 -31z"/></g></g></svg>
+diff --git a/editor/icons/PanoramaSkyMaterial.svg b/editor/icons/PanoramaSkyMaterial.svg
+index eaca9a2..7706860 100644
+--- a/editor/icons/PanoramaSkyMaterial.svg
++++ b/editor/icons/PanoramaSkyMaterial.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M1 2q7 4 14 0v12q-7-4-14 0zm2 7a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2zm8 0a1 1 0 0 0 1-1h1a1 1 0 0 0 0-2h-2a1 1 0 0 0-1 1H9a1 1 0 0 0 0 2z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M1 2q7 4 14 0v12q-7-4-14 0zm2 7a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2zm8 0a1 1 0 0 0 1-1h1a1 1 0 0 0 0-2h-2a1 1 0 0 0-1 1H9a1 1 0 0 0 0 2z"/></svg>
+diff --git a/editor/icons/ParticleProcessMaterial.svg b/editor/icons/ParticleProcessMaterial.svg
+index 40cd808..dc6c8bb 100644
+--- a/editor/icons/ParticleProcessMaterial.svg
++++ b/editor/icons/ParticleProcessMaterial.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M12 11a3 3 0 0 0 .414-5.969 4.5 5 0 0 0-8.824 0 3 3 0 0 0 .414 5.967zm-8 1a1 1 0 0 0 0 2 1 1 0 0 0 0-2zm8 0a1 1 0 0 0 0 2 1 1 0 0 0 0-2zm-4 1a1 1 0 0 0 0 2 1 1 0 0 0 0-2z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M12 11a3 3 0 0 0 .414-5.969 4.5 5 0 0 0-8.824 0 3 3 0 0 0 .414 5.967zm-8 1a1 1 0 0 0 0 2 1 1 0 0 0 0-2zm8 0a1 1 0 0 0 0 2 1 1 0 0 0 0-2zm-4 1a1 1 0 0 0 0 2 1 1 0 0 0 0-2z"/></svg>
+diff --git a/editor/icons/PhysicalSkyMaterial.svg b/editor/icons/PhysicalSkyMaterial.svg
+index 4d50874..283c7d4 100644
+--- a/editor/icons/PhysicalSkyMaterial.svg
++++ b/editor/icons/PhysicalSkyMaterial.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M1 3h14v10H1m2-4a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2zm8 0a1 1 0 0 0 1-1h1a1 1 0 0 0 0-2h-2a1 1 0 0 0-1 1H9a1 1 0 0 0 0 2z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M1 3h14v10H1m2-4a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2zm8 0a1 1 0 0 0 1-1h1a1 1 0 0 0 0-2h-2a1 1 0 0 0-1 1H9a1 1 0 0 0 0 2z"/></svg>
+diff --git a/editor/icons/PlaceholderMaterial.svg b/editor/icons/PlaceholderMaterial.svg
+index e4b8c01..8468e9e 100644
+--- a/editor/icons/PlaceholderMaterial.svg
++++ b/editor/icons/PlaceholderMaterial.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><g stroke="url(#a)"><path fill="none" stroke-linejoin="round" stroke-width="2" d="M3 3h10v10H3z"/><path stroke-linecap="round" stroke-width="1.5" d="M7 5.5 5.5 7m5-1.5-5 5m5-1.5L9 10.5"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><g stroke="url(#a)"><path fill="none" stroke-linejoin="round" stroke-width="2" d="M3 3h10v10H3z"/><path stroke-linecap="round" stroke-width="1.5" d="M7 5.5 5.5 7m5-1.5-5 5m5-1.5L9 10.5"/></g></svg>
+diff --git a/editor/icons/ProceduralSkyMaterial.svg b/editor/icons/ProceduralSkyMaterial.svg
+index ead0d91..22a9b53 100644
+--- a/editor/icons/ProceduralSkyMaterial.svg
++++ b/editor/icons/ProceduralSkyMaterial.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M1.685 13a7 7 0 1 1 12.631 0zM3 10a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2zm7 0a1 1 0 0 0 1-1h1a1 1 0 0 0 0-2h-2a1 1 0 0 0-1 1H8a1 1 0 0 0 0 2z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M1.685 13a7 7 0 1 1 12.631 0zM3 10a1 1 0 0 0 0 2h1a1 1 0 0 0 0-2zm7 0a1 1 0 0 0 1-1h1a1 1 0 0 0 0-2h-2a1 1 0 0 0-1 1H8a1 1 0 0 0 0 2z"/></svg>
+diff --git a/editor/icons/Shader.svg b/editor/icons/Shader.svg
+index 21849d3..e92cf25 100644
+--- a/editor/icons/Shader.svg
++++ b/editor/icons/Shader.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path fill="#e0e0e0" d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6l-5-5zm1 2h6v3a1 1 0 0 0 1 1h3v6H3z"/><path fill="#8045ff" d="M10 11h2v1h-2z"/><path fill="#ffe345" d="M4 6h2v1H4z"/><path fill="#80ff45" d="M8 8h4v1H8z"/><path fill="#45d7ff" d="M7 6h1v1H7z"/><path fill="#ff4596" d="M4 11h5v1H4z"/><path fill="#ff4545" d="M4 4h3v1H4z"/><path fill="#45ffa2" d="M4 8h3v1H4z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><path fill="#e0e0e0" d="M2 1a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V6l-5-5zm1 2h6v3a1 1 0 0 0 1 1h3v6H3z"/><path fill="#8045ff" d="M10 11h2v1h-2z"/><path fill="#ffe345" d="M4 6h2v1H4z"/><path fill="#80ff45" d="M8 8h4v1H8z"/><path fill="#45d7ff" d="M7 6h1v1H7z"/><path fill="#ff8a3d" d="M4 11h5v1H4z"/><path fill="#ff4545" d="M4 4h3v1H4z"/><path fill="#45ffa2" d="M4 8h3v1H4z"/></svg>
+diff --git a/editor/icons/ShaderMaterial.svg b/editor/icons/ShaderMaterial.svg
+index 9bfd7af..f4e00e7 100644
+--- a/editor/icons/ShaderMaterial.svg
++++ b/editor/icons/ShaderMaterial.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M1 2a1 1 0 0 1 1-1h8l5 5v8a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zm2 1v10h10V7h-3a1 1 0 0 1-1-1V3z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M1 2a1 1 0 0 1 1-1h8l5 5v8a1 1 0 0 1-1 1H2a1 1 0 0 1-1-1zm2 1v10h10V7h-3a1 1 0 0 1-1-1V3z"/></svg>
+diff --git a/editor/icons/StandardMaterial3D.svg b/editor/icons/StandardMaterial3D.svg
+index f240777..f09214d 100644
+--- a/editor/icons/StandardMaterial3D.svg
++++ b/editor/icons/StandardMaterial3D.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="none" stroke="url(#a)" stroke-linejoin="round" stroke-width="2" d="m8 2 6 3v6l-6 3-6-3V5zm0 12V8l6-3M8 8 2 5"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="none" stroke="url(#a)" stroke-linejoin="round" stroke-width="2" d="m8 2 6 3v6l-6 3-6-3V5zm0 12V8l6-3M8 8 2 5"/></svg>
+diff --git a/editor/icons/StyleBoxEmpty.svg b/editor/icons/StyleBoxEmpty.svg
+index 8038fac..644b719 100644
+--- a/editor/icons/StyleBoxEmpty.svg
++++ b/editor/icons/StyleBoxEmpty.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M2 1a1 1 0 0 0-1 1v1h2V1zm3 0v2h2V1zm4 0v2h2V1zm4 0v2h2V2a1 1 0 0 0-1-1zM1 5v2h2V5zm12 0v.232c.316.179.578.438.76.752L14.459 7H15V5zM1 9v2h2V9zm0 4v1a1 1 0 0 0 1 1h1v-2zm4 0v2h2v-2zm7-6c-.429.746-.946 1.387-1.429 2-.571.69-1.066 1.342-1.34 2-.138.326-.231.656-.231 1s.072.686.184 1c.413 1.163 1.512 2 2.816 2s2.402-.837 2.816-2c.112-.314.184-.656.184-1s-.094-.674-.231-1c-.275-.658-.77-1.31-1.34-2-.484-.613-1-1.254-1.43-2z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M2 1a1 1 0 0 0-1 1v1h2V1zm3 0v2h2V1zm4 0v2h2V1zm4 0v2h2V2a1 1 0 0 0-1-1zM1 5v2h2V5zm12 0v.232c.316.179.578.438.76.752L14.459 7H15V5zM1 9v2h2V9zm0 4v1a1 1 0 0 0 1 1h1v-2zm4 0v2h2v-2zm7-6c-.429.746-.946 1.387-1.429 2-.571.69-1.066 1.342-1.34 2-.138.326-.231.656-.231 1s.072.686.184 1c.413 1.163 1.512 2 2.816 2s2.402-.837 2.816-2c.112-.314.184-.656.184-1s-.094-.674-.231-1c-.275-.658-.77-1.31-1.34-2-.484-.613-1-1.254-1.43-2z"/></svg>
+diff --git a/editor/icons/StyleBoxFlat.svg b/editor/icons/StyleBoxFlat.svg
+index e6462e9..e9a42a0 100644
+--- a/editor/icons/StyleBoxFlat.svg
++++ b/editor/icons/StyleBoxFlat.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M1 14a1 1 0 0 0 1 1h6.037a5.044 5.044 0 0 1-.92-2A4.735 4.735 0 0 1 7 12c0-.356.045-.687.117-1 .18-.784.546-1.435.938-2 .14-.203.285-.402.424-.584.386-.505.763-.968 1.103-1.416.257-.338.495-.67.686-1a2 2 0 0 1 3.465 0c.188.327.428.66.685 1 .186.246.38.494.582.75V2a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1Zm11-7c-.429.746-.946 1.387-1.429 2-.571.69-1.066 1.342-1.34 2-.138.326-.231.656-.231 1s.072.686.184 1c.413 1.163 1.512 2 2.816 2s2.402-.837 2.816-2c.112-.314.184-.656.184-1s-.094-.674-.231-1c-.275-.658-.77-1.31-1.34-2-.484-.613-1-1.254-1.43-2z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M1 14a1 1 0 0 0 1 1h6.037a5.044 5.044 0 0 1-.92-2A4.735 4.735 0 0 1 7 12c0-.356.045-.687.117-1 .18-.784.546-1.435.938-2 .14-.203.285-.402.424-.584.386-.505.763-.968 1.103-1.416.257-.338.495-.67.686-1a2 2 0 0 1 3.465 0c.188.327.428.66.685 1 .186.246.38.494.582.75V2a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1Zm11-7c-.429.746-.946 1.387-1.429 2-.571.69-1.066 1.342-1.34 2-.138.326-.231.656-.231 1s.072.686.184 1c.413 1.163 1.512 2 2.816 2s2.402-.837 2.816-2c.112-.314.184-.656.184-1s-.094-.674-.231-1c-.275-.658-.77-1.31-1.34-2-.484-.613-1-1.254-1.43-2z"/></svg>
+diff --git a/editor/icons/StyleBoxLine.svg b/editor/icons/StyleBoxLine.svg
+index 41383a1..f0b945d 100644
+--- a/editor/icons/StyleBoxLine.svg
++++ b/editor/icons/StyleBoxLine.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M1.734 12.053a1.5 1.5 0 0 0 2.4 2.441l2.893-2.941c.27-1.337.636-1.988 1.028-2.553l2.213-3a2 2 0 0 1 2.845-.64l1.39-1.413a1.5 1.5 0 0 0-2.401-2.441zM12 7c-.429.746-.946 1.387-1.429 2-.571.69-1.066 1.342-1.34 2-.138.326-.231.656-.231 1s.072.686.184 1c.413 1.163 1.512 2 2.816 2s2.402-.837 2.816-2c.112-.314.184-.656.184-1s-.094-.674-.231-1c-.275-.658-.77-1.31-1.34-2-.484-.613-1-1.254-1.43-2z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M1.734 12.053a1.5 1.5 0 0 0 2.4 2.441l2.893-2.941c.27-1.337.636-1.988 1.028-2.553l2.213-3a2 2 0 0 1 2.845-.64l1.39-1.413a1.5 1.5 0 0 0-2.401-2.441zM12 7c-.429.746-.946 1.387-1.429 2-.571.69-1.066 1.342-1.34 2-.138.326-.231.656-.231 1s.072.686.184 1c.413 1.163 1.512 2 2.816 2s2.402-.837 2.816-2c.112-.314.184-.656.184-1s-.094-.674-.231-1c-.275-.658-.77-1.31-1.34-2-.484-.613-1-1.254-1.43-2z"/></svg>
+diff --git a/editor/icons/StyleBoxTexture.svg b/editor/icons/StyleBoxTexture.svg
+index 13cef97..753c240 100644
+--- a/editor/icons/StyleBoxTexture.svg
++++ b/editor/icons/StyleBoxTexture.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M8.1 15a4.5 4.5 0 0 1-1.02-2H3V3h10v2.232a2.031 2.031 0 0 1 .76.752L15 7.75V2a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1zM8 5v1H6v1H5v1H4v1h4l2.24-3a2.031 2.031 0 0 1 .76-.752V5h-1V4H9v1zm4 2c-.429.746-.946 1.387-1.429 2-.571.69-1.066 1.342-1.34 2-.138.326-.231.656-.231 1s.072.686.184 1c.413 1.163 1.512 2 2.816 2s2.402-.837 2.816-2c.112-.314.184-.656.184-1s-.094-.674-.231-1c-.275-.658-.77-1.31-1.34-2-.484-.613-1-1.254-1.43-2z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M8.1 15a4.5 4.5 0 0 1-1.02-2H3V3h10v2.232a2.031 2.031 0 0 1 .76.752L15 7.75V2a1 1 0 0 0-1-1H2a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1zM8 5v1H6v1H5v1H4v1h4l2.24-3a2.031 2.031 0 0 1 .76-.752V5h-1V4H9v1zm4 2c-.429.746-.946 1.387-1.429 2-.571.69-1.066 1.342-1.34 2-.138.326-.231.656-.231 1s.072.686.184 1c.413 1.163 1.512 2 2.816 2s2.402-.837 2.816-2c.112-.314.184-.656.184-1s-.094-.674-.231-1c-.275-.658-.77-1.31-1.34-2-.484-.613-1-1.254-1.43-2z"/></svg>
+diff --git a/editor/icons/SyntaxHighlighter.svg b/editor/icons/SyntaxHighlighter.svg
+index a4a399d..e09d86e 100644
+--- a/editor/icons/SyntaxHighlighter.svg
++++ b/editor/icons/SyntaxHighlighter.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a"><stop offset=".25" stop-color="#ffe345"/><stop offset=".75" stop-color="#919191"/></linearGradient><path fill="#45d7ff" d="M4 4v2h5V4z"/><path fill="#ff4596" d="M11 4v2h4V4Z"/><path fill="#ff4545" d="M1 8v2h3V8z"/><path fill="url(#a)" d="M6 8v2h7V8z"/><path fill="#919191" d="M1 12v2h5v-2zm7 0v2h6v-2z"/><path fill="#e0e0e0" d="M1 1.5h1.25V6H1z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a"><stop offset=".25" stop-color="#ffe345"/><stop offset=".75" stop-color="#919191"/></linearGradient><path fill="#45d7ff" d="M4 4v2h5V4z"/><path fill="#ff8a3d" d="M11 4v2h4V4Z"/><path fill="#ff4545" d="M1 8v2h3V8z"/><path fill="url(#a)" d="M6 8v2h7V8z"/><path fill="#919191" d="M1 12v2h5v-2zm7 0v2h6v-2z"/><path fill="#e0e0e0" d="M1 1.5h1.25V6H1z"/></svg>
+diff --git a/editor/icons/Theme.svg b/editor/icons/Theme.svg
+index fb93917..2d6768e 100644
+--- a/editor/icons/Theme.svg
++++ b/editor/icons/Theme.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="url(#a)" d="M8 1c-.75 1.305-1.654 2.427-2.5 3.5-1 1.208-1.865 2.349-2.346 3.5-.24.57-.404 1.148-.404 1.75s.126 1.2.322 1.75C3.795 13.535 5.718 15 8 15s4.205-1.465 4.928-3.5c.196-.55.322-1.148.322-1.75s-.164-1.18-.404-1.75C12.365 6.849 11.5 5.708 10.5 4.5 9.654 3.427 8.753 2.305 8 1Z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="url(#a)" d="M8 1c-.75 1.305-1.654 2.427-2.5 3.5-1 1.208-1.865 2.349-2.346 3.5-.24.57-.404 1.148-.404 1.75s.126 1.2.322 1.75C3.795 13.535 5.718 15 8 15s4.205-1.465 4.928-3.5c.196-.55.322-1.148.322-1.75s-.164-1.18-.404-1.75C12.365 6.849 11.5 5.708 10.5 4.5 9.654 3.427 8.753 2.305 8 1Z"/></svg>
+diff --git a/editor/icons/ThemeRemoveAllItems.svg b/editor/icons/ThemeRemoveAllItems.svg
+index b4a6f93..9556999 100644
+--- a/editor/icons/ThemeRemoveAllItems.svg
++++ b/editor/icons/ThemeRemoveAllItems.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><path fill="#8eef97" d="M8 14.25a1 1 0 0 0 1.084-1.084V9.753l3.851 1.927a1.084 1.084 0 0 0 .97-1.94L10.424 8l3.481-1.74a1.084 1.084 0 0 0-.97-1.94L9.084 6.247V2.834A1 1 0 0 0 8 1.75z"/><path fill="url(#a)" d="M8 1.75a1 1 0 0 0-1.084 1.084v3.413L3.065 4.32a1 1 0 0 0-.97 1.94L5.576 8 2.095 9.74a1 1 0 0 0 .97 1.94l3.851-1.927v3.413A1 1 0 0 0 8 14.25z"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><path fill="#8eef97" d="M8 14.25a1 1 0 0 0 1.084-1.084V9.753l3.851 1.927a1.084 1.084 0 0 0 .97-1.94L10.424 8l3.481-1.74a1.084 1.084 0 0 0-.97-1.94L9.084 6.247V2.834A1 1 0 0 0 8 1.75z"/><path fill="url(#a)" d="M8 1.75a1 1 0 0 0-1.084 1.084v3.413L3.065 4.32a1 1 0 0 0-.97 1.94L5.576 8 2.095 9.74a1 1 0 0 0 .97 1.94l3.851-1.927v3.413A1 1 0 0 0 8 14.25z"/></svg>
+diff --git a/editor/icons/ThemeRemoveCustomItems.svg b/editor/icons/ThemeRemoveCustomItems.svg
+index 3aadcb5..ca1647e 100644
+--- a/editor/icons/ThemeRemoveCustomItems.svg
++++ b/editor/icons/ThemeRemoveCustomItems.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff4596"/></linearGradient><circle cx="8" cy="8" r="5" fill="none" stroke="url(#a)" stroke-width="2"/></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16"><linearGradient id="a" x2="0" y2="16" gradientUnits="userSpaceOnUse"><stop offset=".188" stop-color="#ff4545"/><stop stop-color="#ffe345"/><stop offset=".313" stop-color="#ffe345"/><stop stop-color="#80ff45"/><stop offset=".438" stop-color="#80ff45"/><stop stop-color="#45ffa2"/><stop offset=".563" stop-color="#45ffa2"/><stop stop-color="#45d7ff"/><stop offset=".688" stop-color="#45d7ff"/><stop stop-color="#8045ff"/><stop offset=".813" stop-color="#8045ff"/><stop stop-color="#ff8a3d"/></linearGradient><circle cx="8" cy="8" r="5" fill="none" stroke="url(#a)" stroke-width="2"/></svg>
+diff --git a/editor/icons/TitleBarLogo.svg b/editor/icons/TitleBarLogo.svg
+index 8ca66bd..aaacc62 100644
+--- a/editor/icons/TitleBarLogo.svg
++++ b/editor/icons/TitleBarLogo.svg
+@@ -1 +1 @@
+-<svg xmlns="http://www.w3.org/2000/svg" width="100" height="24" stroke-linejoin="round"><path fill="#e0e0e0" d="M40.122 11.514c-1.211-.019-2.597.234-2.597.234v2.364h1.393l-.015 1.052q0 .587-1.159.587c-1.159 0-1.454-.328-2.045-.979q-.89-.98-.889-2.867 0-1.89.865-2.79.866-.899 2.261-.899c.411.003.821.067 1.214.191q.63.192.844.358.212.172.405.17.19 0 .616-.45.43-.45.767-1.359c.224-.61.337-1.076.337-1.407a6 6 0 0 0-.023-.674q-.47-.517-1.744-.821-1.268-.305-2.844-.304-3.463 0-5.419 2.181-1.957 2.182-1.957 5.668 0 4.094 2.001 6.207 2.002 2.114 5.263 2.113 1.754 0 3.114-.303 1.361-.303 1.811-.619l.09-7.038c0-.408-1.079-.594-2.289-.615M51.279 8.23q-1.078 0-1.81.989-.73.99-.731 2.776 0 1.79.698 2.745.697.957 1.832.957c1.135 0 1.372-.323 1.844-.969q.709-.966.709-2.766c0-1.8-.244-2.122-.731-2.767q-.73-.965-1.811-.965m-.011 11.85q-3.16 0-5.15-2.067-1.989-2.07-1.989-6.039 0-3.97 2.011-6.017 2.014-2.046 5.196-2.046 3.183-.001 5.138 2.014 1.958 2.013 1.957 6.094t-2.001 6.073q-2.002 1.988-5.162 1.988M64.77 8.386v6.727q0 .47.068.595c.068.125.18.124.404.124q1.238 0 1.879-.923.641-.921.64-3.069c-.001-2.148-.222-2.366-.663-2.799q-.664-.654-2.103-.655zm-4.317 10.436V5.33q0-.563.282-.891a.92.92 0 0 1 .73-.326h3.756q3.575 0 5.429 1.801 1.857 1.798 1.857 5.666 0 8.276-7.063 8.276h-3.845q-1.146 0-1.147-1.034M81.186 8.23q-1.08 0-1.812.989-.73.99-.73 2.776 0 1.79.697 2.745.697.957 1.833.957c1.136 0 1.372-.323 1.844-.969q.709-.966.709-2.766c0-1.8-.244-2.122-.731-2.767q-.73-.965-1.81-.965m-.012 11.85q-3.16 0-5.15-2.067-1.99-2.07-1.99-6.039 0-3.97 2.012-6.017 2.014-2.046 5.196-2.046c3.182 0 3.834.67 5.138 2.014q1.957 2.013 1.957 6.094t-2.002 6.073q-2.001 1.988-5.161 1.988m15.587-.552q0 .448-2.226.449-2.227-.001-2.228-.449V8.238h-2.698q-.382 0-.539-1.036a7 7 0 0 1-.066-1.011q0-.517.065-1.012c.105-.688.285-1.036.54-1.036h9.783q.382.001.541 1.036a7.7 7.7 0 0 1 0 2.023q-.16 1.036-.541 1.036h-2.631z"/><g fill="#fefefe" transform="translate(-.27 -1.335)scale(.02592)"><path d="M105 673v33q407 354 814 0v-33z"/><path fill="#478cbf" d="m105 673 152 14q12 1 15 14l4 67 132 10 8-61q2-11 15-15h162q13 4 15 15l8 61 132-10 4-67q3-13 15-14l152-14V427q30-39 56-81-35-59-83-108-43 20-82 47-40-37-88-64 7-51 8-102-59-28-123-42-26 43-46 89-49-7-98 0-20-46-46-89-64 14-123 42 1 51 8 102-48 27-88 64-39-27-82-47-48 49-83 108 26 42 56 81zm0 33v39c0 276 813 276 814 0v-39l-134 12-5 69q-2 10-14 13l-162 11q-12 0-16-11l-10-65H446l-10 65q-4 11-16 11l-162-11q-12-3-14-13l-5-69z"/><path d="M483 600c0 34 58 34 58 0v-86c0-34-58-34-58 0z"/><circle cx="725" cy="526" r="90"/><circle cx="299" cy="526" r="90"/></g><g fill="#414042" transform="translate(-.27 -1.335)scale(.02592)"><circle cx="307" cy="532" r="60"/><circle cx="717" cy="532" r="60"/></g></svg>
++<svg xmlns="http://www.w3.org/2000/svg" width="100" height="24" viewBox="0 0 100 24"><g transform="translate(15.931,0.000) scale(0.07571)"><g transform="translate(0.000000,317.000000) scale(0.100000,-0.100000)"><path fill="#e0e0e0" d="M1435 3124 c-59 -9 -75 -15 -84 -32 -11 -21 -51 -208 -51 -239 0 -25 -4 -28 -115 -63 -38 -12 -112 -44 -164 -71 -52 -27 -100 -49 -107 -49 -8 0 -58 32 -111 70 -125 90 -137 90 -227 11 -37 -32 -100 -95 -141 -140 -94 -101 -97 -124 -32 -209 24 -31 57 -80 75 -109 l31 -52 -34 -60 c-29 -53 -68 -148 -109 -270 -11 -33 -15 -35 -81 -48 -151 -29 -190 -39 -208 -53 -31 -26 -43 -251 -21 -398 7 -47 35 -67 117 -82 39 -7 96 -18 126 -24 l54 -12 37 -105 c20 -57 53 -137 73 -176 20 -40 37 -78 37 -86 0 -7 -31 -59 -70 -116 -74 -108 -83 -137 -54 -181 25 -37 193 -208 238 -241 58 -43 79 -38 189 41 53 39 103 70 110 70 6 0 55 -22 107 -48 52 -26 134 -60 183 -76 77 -25 88 -32 92 -55 46 -232 49 -243 74 -260 21 -13 57 -16 216 -16 246 0 233 -7 264 151 12 66 25 127 27 136 3 11 35 27 87 44 45 15 125 49 178 76 115 57 111 57 174 13 168 -118 179 -122 231 -83 46 34 183 169 225 221 55 68 52 89 -24 195 -98 134 -95 117 -38 229 27 54 53 115 59 136 l10 37 -117 0 -117 0 -44 -87 c-258 -507 -868 -710 -1375 -456 -286 144 -464 374 -556 718 -24 89 -18 343 10 450 103 388 380 669 756 766 127 33 382 33 497 1 299 -84 523 -261 658 -518 22 -41 40 -81 40 -89 0 -12 22 -15 124 -15 l125 0 -18 53 c-10 28 -37 89 -60 135 -48 95 -51 78 46 221 34 51 63 104 63 116 0 33 -44 88 -168 208 -103 100 -113 107 -151 107 -22 0 -43 -5 -46 -10 -4 -6 -23 -22 -43 -35 -21 -13 -59 -40 -87 -60 -62 -43 -52 -44 -165 13 -52 26 -108 52 -125 58 -66 25 -91 33 -122 39 -28 6 -33 11 -33 34 0 16 -4 41 -9 57 -5 16 -14 56 -21 89 -18 87 -29 112 -53 120 -27 8 -310 15 -352 9z M1390 2535 c-265 -60 -497 -227 -636 -460 -30 -49 -90 -185 -87 -195 0 -3 -3 -13 -8 -23 -6 -10 -12 -33 -14 -52 -3 -19 -9 -55 -15 -81 -13 -55 -12 -234 0 -284 5 -19 12 -50 15 -69 34 -200 204 -452 395 -586 70 -49 216 -117 300 -140 108 -29 339 -32 449 -6 287 70 508 239 643 494 l36 67 -99 0 -98 0 -17 -38 c-10 -20 -63 -83 -118 -138 -153 -154 -301 -220 -518 -231 -180 -10 -308 26 -483 135 -117 73 -258 258 -300 394 -151 486 128 957 621 1047 306 56 653 -107 802 -375 12 -23 19 -24 108 -24 51 0 94 2 94 5 0 16 -64 129 -106 185 -133 182 -334 314 -556 369 -100 24 -313 28 -408 6z M3785 2245 c-185 -54 -234 -139 -242 -415 -8 -254 12 -345 94 -421 94 -88 110 -90 478 -87 l310 3 3 70 c2 38 0 80 -3 92 l-5 23 -278 0 c-399 1 -392 -4 -392 266 0 285 -2 284 379 284 162 0 270 4 282 10 16 9 19 22 19 85 0 116 31 105 -309 104 -196 -1 -309 -6 -336 -14z M4576 2244 c-3 -9 -6 -218 -6 -464 0 -519 -12 -470 114 -470 115 0 106 -17 106 206 l0 194 248 -2 247 -3 5 -195 5 -195 82 -3 c135 -5 123 -48 123 433 0 228 -4 415 -8 415 -5 0 -52 -44 -105 -99 -77 -79 -96 -105 -99 -132 l-3 -34 -247 -3 -248 -2 0 169 c0 93 -3 176 -6 185 -5 13 -24 16 -104 16 -80 0 -99 -3 -104 -16z M5290 2168 c0 -50 1 -89 3 -87 1 3 40 44 87 92 l85 87 -88 0 -87 0 0 -92z M6686 2244 c-3 -9 -6 -199 -6 -422 l0 -407 100 100 100 99 2 166 3 165 79 -150 c43 -82 103 -197 134 -255 77 -147 71 -143 166 -138 101 4 99 2 252 303 l119 234 5 -302 c3 -166 9 -308 14 -316 9 -13 160 -12 183 2 4 3 7 215 5 471 l-2 466 -88 0 c-92 0 -151 -18 -183 -56 -9 -10 -78 -140 -154 -289 -75 -148 -140 -274 -144 -278 -7 -7 -79 126 -264 487 -57 112 -97 136 -223 136 -75 0 -93 -3 -98 -16z M8017 2254 c-4 -4 -7 -150 -7 -325 0 -395 5 -422 97 -521 69 -73 122 -89 318 -95 257 -8 339 9 430 89 91 81 105 146 105 503 l-1 260 -103 -107 -104 -106 -4 -177 -3 -177 -41 -38 c-50 -46 -95 -54 -266 -48 -214 7 -211 3 -218 423 l-5 320 -95 3 c-53 1 -99 0 -103 -4z M8757 2253 c-4 -3 -7 -45 -7 -92 l0 -85 89 85 c48 46 89 87 90 92 1 9 -163 10 -172 0z M5900 2061 c-104 -17 -182 -76 -220 -164 -19 -44 -22 -67 -21 -208 1 -88 4 -167 8 -177 59 -168 121 -197 423 -197 247 0 284 8 348 73 75 78 77 85 79 288 l2 180 -29 62 c-16 34 -33 62 -37 62 -4 0 -39 -28 -77 -63 l-69 -62 2 -146 c3 -206 -11 -219 -224 -219 -203 0 -225 19 -225 193 0 189 21 207 237 207 l139 0 69 70 c38 38 67 71 64 73 -32 28 -356 47 -469 28z M1285 1813 c-78 -20 -144 -114 -170 -242 -2 -9 -8 -28 -13 -42 -20 -51 -26 -212 -9 -245 43 -83 99 -84 204 -6 38 28 79 62 92 76 35 37 120 66 194 66 105 0 145 -18 240 -107 110 -103 167 -117 223 -57 33 34 34 38 34 117 0 45 -6 105 -14 132 -7 28 -13 52 -13 55 -11 103 -97 228 -174 250 -51 15 -79 12 -165 -15 -45 -14 -103 -25 -134 -25 -31 0 -89 11 -134 25 -75 24 -118 29 -161 18z m583 -126 c6 -50 -38 -75 -72 -41 -32 31 -4 77 43 72 20 -2 27 -9 29 -31z m-500 -19 c3 -35 5 -38 36 -38 37 0 56 -15 56 -45 0 -30 -19 -45 -56 -45 -31 0 -33 -3 -36 -37 -3 -36 -5 -38 -38 -38 -33 0 -35 2 -38 38 -3 34 -5 37 -36 37 -37 0 -56 15 -56 45 0 30 19 45 57 45 31 0 33 2 33 33 0 42 7 49 45 45 27 -3 30 -7 33 -40z m404 -55 c22 -20 23 -31 1 -55 -21 -24 -45 -23 -68 2 -40 44 22 94 67 53z m188 1 c10 -11 11 -23 4 -42 -17 -48 -84 -38 -84 12 0 43 53 63 80 30z m-85 -104 c10 -16 -5 -49 -27 -61 -25 -14 -58 13 -58 48 0 40 63 49 85 13z M6793 1406 c-46 -47 -83 -88 -83 -91 0 -3 36 -5 80 -5 94 0 92 -3 88 104 l-3 78 -82 -86z M4543 1035 c-38 -26 -55 -93 -51 -192 7 -161 36 -185 228 -181 l125 3 0 35 0 35 -123 5 c-133 5 -157 16 -150 65 3 19 12 20 133 25 l130 5 3 28 3 27 -120 0 c-133 0 -151 4 -151 31 0 42 37 62 102 55 33 -3 84 -3 114 0 53 7 54 7 54 40 l0 34 -138 0 c-106 0 -142 -3 -159 -15z M5147 1043 c-4 -3 -7 -91 -7 -195 l0 -189 38 3 37 3 5 144 5 143 40 -48 c22 -27 56 -71 75 -97 94 -129 112 -146 157 -147 53 -1 53 -2 53 202 l0 189 -37 -3 -38 -3 3 -110 c1 -60 -1 -124 -5 -141 l-8 -32 -65 85 c-36 47 -78 104 -95 127 -43 61 -65 75 -111 76 -22 0 -44 -3 -47 -7z M5909 1027 c-52 -35 -64 -68 -64 -173 1 -162 48 -199 244 -192 150 5 161 14 161 140 l0 88 -111 0 -110 0 3 -27 c3 -27 5 -28 75 -31 l72 -3 -5 -32 c-10 -58 -8 -57 -98 -57 -47 0 -96 4 -110 10 -32 12 -48 66 -39 137 9 80 19 86 178 91 l135 5 0 33 0 34 -149 0 c-138 0 -150 -2 -182 -23z M6552 858 l3 -193 35 0 35 0 3 193 2 192 -40 0 -40 0 2 -192z M6931 1028 c-8 -16 -11 -75 -9 -193 l3 -170 40 0 40 0 0 143 c0 78 3 142 7 142 4 0 52 -61 108 -135 105 -141 121 -155 167 -155 51 0 53 9 53 208 l0 183 -37 -3 -38 -3 4 -136 c2 -75 -1 -139 -5 -142 -5 -3 -30 23 -56 56 -183 242 -168 227 -224 227 -32 0 -43 -5 -53 -22z M7674 1019 c-28 -29 -29 -33 -32 -149 -6 -193 15 -212 216 -208 l127 3 3 38 3 37 -120 0 c-133 0 -151 7 -151 60 l0 29 133 3 132 3 3 28 3 27 -120 0 c-135 0 -151 4 -151 34 0 41 16 51 82 52 35 0 91 1 126 2 l62 2 0 35 0 35 -143 0 -143 0 -30 -31z"/></g></g></svg>
+diff --git a/editor/project_manager/project_dialog.cpp b/editor/project_manager/project_dialog.cpp
+index 7c83dcc..baad1b9 100644
+--- a/editor/project_manager/project_dialog.cpp
++++ b/editor/project_manager/project_dialog.cpp
+@@ -28,8 +28,17 @@
+ /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
+ /**************************************************************************/
+ 
++#include "editor/chomu/chomu_links.h"
+ #include "project_dialog.h"
+ 
++#include "editor/chomu/chomu_assets.h"
++#include "editor/chomu/chomu_embedded_data.h"
++#include "editor/file_system/editor_paths.h"
++#include "core/io/image.h"
++#include "core/io/json.h"
++#include "scene/gui/item_list.h"
++#include "scene/resources/image_texture.h"
++
+ #include "core/config/project_settings.h"
+ #include "core/io/dir_access.h"
+ #include "core/io/zip_io.h"
+@@ -48,6 +57,10 @@
+ #include "scene/gui/line_edit.h"
+ #include "scene/gui/link_button.h"
+ #include "scene/gui/option_button.h"
++#include "scene/gui/scroll_bar.h"
++#include "scene/gui/scroll_container.h"
++#include "scene/main/scene_tree.h"
++#include "core/input/input_event.h"
+ #include "scene/gui/separator.h"
+ #include "scene/gui/texture_rect.h"
+ #include "servers/display/display_server.h"
+@@ -548,7 +561,7 @@ void ProjectDialog::ok_pressed() {
+ 		if (!nonempty_confirmation) {
+ 			nonempty_confirmation = memnew(ConfirmationDialog);
+ 			nonempty_confirmation->set_title(TTRC("Warning: This folder is not empty"));
+-			nonempty_confirmation->set_text(TTRC("You are about to create a Godot project in a non-empty folder.\nThe entire contents of this folder will be imported as project resources!\n\nAre you sure you wish to continue?"));
++			nonempty_confirmation->set_text(TTRC("You are about to create a CHoMU Engine project in a non-empty folder.\nThe entire contents of this folder will be imported as project resources!\n\nAre you sure you wish to continue?"));
+ 			nonempty_confirmation->get_ok_button()->connect(SceneStringName(pressed), callable_mp(this, &ProjectDialog::_nonempty_confirmation_ok_pressed));
+ 			add_child(nonempty_confirmation);
+ 		}
+@@ -558,7 +571,29 @@ void ProjectDialog::ok_pressed() {
+ 
+ 	String path = project_path->get_text();
+ 
++	// CHoMU Engine 1.3: "Create" with a CHoMU template = install the bundled template zip.
++	Mode eff_mode = mode;
+ 	if (mode == MODE_NEW) {
++		const Dictionary tpl = _chomu_selected_template();
++		if (!tpl.is_empty()) {
++			const String zip_name = String(tpl.get("zip", "")).get_file();
++			const String cached = EditorPaths::get_singleton()->get_cache_dir().path_join("chomu_templates").path_join(zip_name);
++			const Error cerr = chomu_asset_copy("templates/" + zip_name, cached);
++			if (zip_name.is_empty() || cerr != OK) {
++				_set_message(vformat(TTR("Couldn't read the template \"%s\" bundled with CHoMU Engine (error %d)."), String(tpl.get("name", zip_name)), cerr), MESSAGE_ERROR);
++				return;
++			}
++			zip_path = cached;
++			eff_mode = MODE_INSTALL;
++		}
++	}
++
++	// CHoMU Engine 1.5.1: "Empty Project" starts from a realistic starter scene (HDRI sky + matched sun, PBR ground,
++	// CHoMU Ultra on "Auto") when the editor bundles one (assets/chomu/starter/manifest.txt).
++	const bool chomu_starter = mode == MODE_NEW && eff_mode == MODE_NEW && chomu_asset_exists("starter/manifest.txt");
++	const bool chomu_starter_ultra = chomu_starter && chomu_asset_exists("addons/chomu_ultra/plugin.cfg");
++
++	if (eff_mode == MODE_NEW) {
+ 		if (create_dir->is_pressed()) {
+ 			Ref<DirAccess> d = DirAccess::create(DirAccess::ACCESS_FILESYSTEM);
+ 			if (!d->dir_exists(path) && d->make_dir(path) != OK) {
+@@ -595,6 +630,20 @@ void ProjectDialog::ok_pressed() {
+ 		initial_settings["application/config/features"] = project_features;
+ 		initial_settings["application/config/name"] = project_name->get_text().strip_edges();
+ 		initial_settings["application/config/icon"] = "res://icon.svg";
++		// CHoMU Engine: new projects come with the CHoMU Loading Screen addon enabled.
++		initial_settings["editor_plugins/enabled"] = PackedStringArray({ "res://addons/chomu_loading_screen/plugin.cfg" });
++		if (chomu_starter) {
++			initial_settings["application/run/main_scene"] = "res://main.tscn";
++			initial_settings["rendering/textures/vram_compression/import_etc2_astc"] = true;
++			if (chomu_starter_ultra) {
++				initial_settings["editor_plugins/enabled"] = PackedStringArray({ "res://addons/chomu_loading_screen/plugin.cfg", "res://addons/chomu_ultra/plugin.cfg" });
++				initial_settings["autoload/ChomuUltraBoot"] = "*res://addons/chomu_ultra/boot.gd";
++				initial_settings["chomu_ultra/runtime_preset"] = "Auto";
++				initial_settings["chomu_ultra/apply_on_start"] = true;
++				initial_settings["chomu_ultra/adaptive_resolution"] = true;
++				initial_settings["chomu_ultra/target_fps"] = 60;
++			}
++		}
+ 		ProjectSettings::CustomMap extra_settings = EditorNode::get_initial_settings();
+ 		for (const KeyValue<String, Variant> &extra_setting : extra_settings) {
+ 			// Merge with other initial settings defined above.
+@@ -615,6 +664,19 @@ void ProjectDialog::ok_pressed() {
+ 		}
+ 		fa_icon->store_string(get_default_project_icon());
+ 
++		// CHoMU Engine: install the bundled "CHoMU Loading Screen" addon into the new project.
++		for (int i = 0; i < chomu_loading_addon_file_count; i++) {
++			const String rel = String(chomu_loading_addon_files[i].path).trim_prefix("res://");
++			const String dst = path.path_join(rel);
++			DirAccess::make_dir_recursive_absolute(dst.get_base_dir());
++			Ref<FileAccess> fa_addon = FileAccess::open(dst, FileAccess::WRITE);
++			if (fa_addon.is_valid()) {
++				fa_addon->store_buffer(chomu_loading_addon_files[i].data, chomu_loading_addon_files[i].size);
++			} else {
++				ERR_PRINT("Couldn't write CHoMU Loading Screen addon file: " + dst);
++			}
++		}
++
+ 		EditorVCSInterface::create_vcs_metadata_files(EditorVCSInterface::VCSMetadata(vcs_metadata_selection->get_selected()), path);
+ 
+ 		// Ensures external editors and IDEs use UTF-8 encoding.
+@@ -634,7 +696,7 @@ void ProjectDialog::ok_pressed() {
+ 	}
+ 
+ 	// Two cases for importing a ZIP.
+-	switch (mode) {
++	switch (eff_mode) {
+ 		case MODE_IMPORT: {
+ 			if (zip_path.is_empty()) {
+ 				break;
+@@ -759,6 +821,44 @@ void ProjectDialog::ok_pressed() {
+ 		} break;
+ 	}
+ 
++	// CHoMU Engine 1.4: every new project (empty or from a template) gets the bundled editor addons
++	// (CHoMU Character Studio, CHoMU Systems, and since 1.5 CHoMU Ultra) in res://addons/. They are not enabled: users turn them on in
++	// Project Settings > Plugins. Files already in the project (e.g. from a template) are never overwritten.
++	if (mode == MODE_NEW) {
++		const String addon_manifest = chomu_asset_get_as_text("addons/manifest.txt");
++		const PackedStringArray addon_lines = addon_manifest.split("\n", false);
++		for (const String &addon_line : addon_lines) {
++			const String rel = addon_line.strip_edges();
++			if (rel.is_empty() || rel.begins_with("#") || rel.contains("..")) {
++				continue;
++			}
++			const String dst = path.path_join("addons").path_join(rel);
++			if (FileAccess::exists(dst)) {
++				continue;
++			}
++			if (chomu_asset_copy("addons/" + rel, dst) != OK) {
++				ERR_PRINT("Couldn't install bundled CHoMU addon file: " + dst);
++			}
++		}
++	}
++	if (chomu_starter) {
++		const PackedStringArray starter_lines = chomu_asset_get_as_text("starter/manifest.txt").split("\n", false);
++		for (const String &starter_line : starter_lines) {
++			const String rel = starter_line.strip_edges();
++			if (rel.is_empty() || rel.begins_with("#") || rel.contains("..")) {
++				continue;
++			}
++			const String dst = path.path_join(rel);
++			if (FileAccess::exists(dst)) {
++				continue;
++			}
++			DirAccess::make_dir_recursive_absolute(dst.get_base_dir());
++			if (chomu_asset_copy("starter/" + rel, dst) != OK) {
++				ERR_PRINT("Couldn't install CHoMU starter scene file: " + dst);
++			}
++		}
++	}
++
+ 	if (mode == MODE_DUPLICATE) {
+ 		Ref<DirAccess> dir = DirAccess::open(original_project_path);
+ 		Error err = FAILED;
+@@ -772,7 +872,7 @@ void ProjectDialog::ok_pressed() {
+ 		}
+ 	}
+ 
+-	if (mode == MODE_RENAME || mode == MODE_INSTALL || mode == MODE_DUPLICATE) {
++	if (mode == MODE_RENAME || eff_mode == MODE_INSTALL || mode == MODE_DUPLICATE) {
+ 		// Load project.godot as ConfigFile to set the new name.
+ 		ConfigFile cfg;
+ 		String project_godot = path.path_join("project.godot");
+@@ -783,6 +883,11 @@ void ProjectDialog::ok_pressed() {
+ 			return;
+ 		}
+ 		cfg.set_value("application", "config/name", project_name->get_text().strip_edges());
++		if (mode == MODE_NEW && eff_mode == MODE_INSTALL) {
++			// Created from a CHoMU template: drop the cached copy of the zip.
++			DirAccess::remove_absolute(zip_path);
++			zip_path = "";
++		}
+ 		err = cfg.save(project_godot);
+ 		if (err != OK) {
+ 			dialog_error->set_text(vformat(TTR("Couldn't save project at '%s' (error %d)."), project_godot, err));
+@@ -872,10 +977,12 @@ void ProjectDialog::show_dialog(bool p_reset_name, bool p_is_confirmed) {
+ 		install_path_container->hide();
+ 		renderer_container->hide();
+ 		default_files_container->hide();
++		chomu_template_container->hide();
+ 
+ 		callable_mp((Control *)project_name, &Control::grab_focus).call_deferred(false);
+ 		callable_mp(project_name, &LineEdit::select_all).call_deferred();
+ 	} else {
++		chomu_template_container->hide();
+ 		if (p_reset_name) {
+ 			_reset_name();
+ 		}
+@@ -941,6 +1048,12 @@ void ProjectDialog::show_dialog(bool p_reset_name, bool p_is_confirmed) {
+ 			install_path_container->hide();
+ 			renderer_container->show();
+ 			default_files_container->show();
++			_chomu_load_templates();
++			chomu_template_container->set_visible(chomu_template_list->get_item_count() > 0);
++			if (chomu_template_list->get_item_count() > 0) {
++				chomu_template_list->select(0);
++				_chomu_template_selected(0);
++			}
+ 
+ 			callable_mp((Control *)project_name, &Control::grab_focus).call_deferred(false);
+ 			callable_mp(project_name, &LineEdit::select_all).call_deferred();
+@@ -983,7 +1096,227 @@ void ProjectDialog::show_dialog(bool p_reset_name, bool p_is_confirmed) {
+ 
+ 	_validate_path();
+ 
+-	popup_centered(Size2(500, 0) * EDSCALE);
++	// CHoMU Engine 1.5.1: never taller/wider than the screen (Android phones, editor scale 1.5-2x).
++	popup_centered(Size2(chomu_template_container->is_visible() ? 720 : 500, 0) * EDSCALE);
++	_chomu_fit_to_viewport(true);
++}
++
++void ProjectDialog::_chomu_fit_to_viewport(bool p_recenter) {
++	if (!is_inside_tree() || !chomu_scroll) {
++		return;
++	}
++	const Rect2i pr = get_usable_parent_rect();
++	if (pr.size.x <= 0 || pr.size.y <= 0) {
++		return;
++	}
++	// Embedded dialogs draw their title bar above the window rect.
++	int title_h = 0;
++	if (is_embedded()) {
++		title_h = get_theme_constant(SNAME("title_height"), SNAME("Window"));
++	}
++	const real_t max_w = MAX(real_t(200), pr.size.x * 0.9f);
++	const real_t max_h = MAX(real_t(160), pr.size.y * 0.9f - title_h);
++
++	// Template grid: at most ~35% of the screen height, scrolls on its own.
++	if (chomu_template_list) {
++		const real_t grid_h = CLAMP(pr.size.y * 0.35f, real_t(90) * EDSCALE, real_t(260) * EDSCALE);
++		chomu_template_list->set_custom_minimum_size(Size2(0, MIN(grid_h, MAX(real_t(60), pr.size.y * 0.35f))));
++	}
++
++	const real_t want_w = (chomu_template_container && chomu_template_container->is_visible() ? 720 : 500) * EDSCALE;
++	// Natural height = scroll content + everything around it (margins, button row).
++	const Size2 around = get_contents_minimum_size();
++	const real_t content_h = chomu_content->get_combined_minimum_size().y;
++	const real_t want_h = around.y + content_h + 4 * EDSCALE;
++
++	const Size2i sz = Size2i(Math::floor(MIN(want_w, max_w)), Math::floor(MIN(want_h, max_h)));
++	set_size(sz);
++	if (p_recenter || get_position().x + sz.x > pr.position.x + pr.size.x || get_position().y + sz.y > pr.position.y + pr.size.y) {
++		Point2i pos = pr.position + (pr.size - sz) / 2;
++		pos.y = MAX(pos.y, pr.position.y + title_h);
++		set_position(pos);
++	}
++}
++
++void ProjectDialog::_chomu_viewport_resized() {
++	if (is_visible()) {
++		callable_mp(this, &ProjectDialog::_chomu_fit_to_viewport).call_deferred(false);
++	}
++}
++
++void ProjectDialog::_chomu_list_gui_input(const Ref<InputEvent> &p_event) {
++	// Touch: drag inside the template grid scrolls it (ItemList has no touch drag of its own).
++	Ref<InputEventScreenDrag> drag = p_event;
++	if (drag.is_valid() && chomu_template_list) {
++		VScrollBar *sb = chomu_template_list->get_v_scroll_bar();
++		if (sb && sb->is_visible()) {
++			sb->set_value(sb->get_value() - drag->get_relative().y);
++		}
++	}
++}
++
++// CHoMU Engine 1.3: project templates -----------------------------------------------------------------------
++
++static String _chomu_tpl_str(const Dictionary &p_d, const Vector<String> &p_keys) {
++	for (const String &k : p_keys) {
++		if (p_d.has(k) && p_d[k].get_type() == Variant::STRING && !String(p_d[k]).is_empty()) {
++			return p_d[k];
++		}
++	}
++	return String();
++}
++
++static Ref<Texture2D> _chomu_tpl_thumb(const String &p_file, const Size2i &p_size) {
++	if (p_file.is_empty()) {
++		return Ref<Texture2D>();
++	}
++	Ref<FileAccess> fa = chomu_asset_open("templates/" + p_file.get_file());
++	if (fa.is_null()) {
++		return Ref<Texture2D>();
++	}
++	Vector<uint8_t> buf;
++	buf.resize(fa->get_length());
++	fa->get_buffer(buf.ptrw(), buf.size());
++	Ref<Image> img;
++	img.instantiate();
++	const String ext = p_file.get_extension().to_lower();
++	Error err = ERR_FILE_UNRECOGNIZED;
++	if (ext == "png") {
++		err = img->load_png_from_buffer(buf);
++	} else if (ext == "jpg" || ext == "jpeg") {
++		err = img->load_jpg_from_buffer(buf);
++	} else if (ext == "webp") {
++		err = img->load_webp_from_buffer(buf);
++	}
++	if (err != OK || img->is_empty()) {
++		return Ref<Texture2D>();
++	}
++	// Crop to the thumbnail aspect ratio ("cover"), then scale.
++	const float want = float(p_size.x) / float(p_size.y);
++	const float have = float(img->get_width()) / float(img->get_height());
++	if (have > want) {
++		const int w = int(img->get_height() * want);
++		img->crop_from_point((img->get_width() - w) / 2, 0, w, img->get_height());
++	} else if (have < want) {
++		const int h = int(img->get_width() / want);
++		img->crop_from_point(0, (img->get_height() - h) / 2, img->get_width(), h);
++	}
++	img->resize(p_size.x, p_size.y, Image::INTERPOLATE_LANCZOS);
++	return ImageTexture::create_from_image(img);
++}
++
++void ProjectDialog::_chomu_load_templates() {
++	if (chomu_templates_loaded) {
++		return;
++	}
++	chomu_templates_loaded = true;
++	chomu_templates.clear();
++	chomu_template_list->clear();
++	const String json_text = chomu_asset_get_as_text("templates/index.json");
++	if (json_text.is_empty()) {
++		return;
++	}
++	Variant parsed = JSON::parse_string(json_text);
++	Array entries;
++	if (parsed.get_type() == Variant::DICTIONARY) {
++		const Dictionary d = parsed;
++		if (d.has("templates") && d["templates"].get_type() == Variant::ARRAY) {
++			entries = d["templates"];
++		}
++	} else if (parsed.get_type() == Variant::ARRAY) {
++		entries = parsed;
++	}
++	const Size2i thumb_size = Size2i(160, 90) * EDSCALE;
++	chomu_template_list->set_fixed_icon_size(thumb_size);
++	// First entry: the classic empty project.
++	chomu_template_list->add_item(TTR("Empty Project"), get_editor_theme_icon(SNAME("DefaultProjectIcon")));
++	chomu_template_list->set_item_icon_modulate(0, Color(1, 1, 1, 0.9));
++	chomu_templates.push_back(Dictionary());
++	for (int i = 0; i < entries.size(); i++) {
++		if (entries[i].get_type() != Variant::DICTIONARY) {
++			continue;
++		}
++		Dictionary e = entries[i];
++		const String zip = _chomu_tpl_str(e, { "zip", "file", "archive", "path" });
++		if (zip.is_empty() || !chomu_asset_exists("templates/" + zip.get_file())) {
++			continue;
++		}
++		e["zip"] = zip.get_file();
++		String name = _chomu_tpl_str(e, { "name", "title", "id" });
++		if (name.is_empty()) {
++			name = zip.get_file().get_basename().capitalize();
++		}
++		e["name"] = name;
++		Ref<Texture2D> thumb = _chomu_tpl_thumb(_chomu_tpl_str(e, { "thumbnail", "thumb", "screenshot", "preview", "image", "icon" }), thumb_size);
++		const int idx = chomu_template_list->add_item(name, thumb.is_valid() ? thumb : get_editor_theme_icon(SNAME("PackedScene")));
++		chomu_template_list->set_item_tooltip(idx, _chomu_tpl_str(e, { "description", "desc", "tagline", "summary" }));
++		chomu_templates.push_back(e);
++	}
++	if (chomu_templates.size() <= 1) {
++		// No bundled templates: keep the classic dialog.
++		chomu_template_list->clear();
++		chomu_templates.clear();
++	}
++}
++
++Dictionary ProjectDialog::_chomu_selected_template() const {
++	if (!chomu_template_container || !chomu_template_container->is_visible() || !chomu_template_list->is_anything_selected()) {
++		return Dictionary();
++	}
++	const int idx = chomu_template_list->get_selected_items()[0];
++	if (idx <= 0 || idx >= chomu_templates.size()) {
++		return Dictionary();
++	}
++	return chomu_templates[idx];
++}
++
++void ProjectDialog::_chomu_template_selected(int p_index) {
++	if (p_index <= 0 || p_index >= chomu_templates.size()) {
++		chomu_template_desc->set_text(TTR("A new project that opens on a realistic starter scene: HDRI sky with a matching sun, photoscanned ground, CHoMU Ultra on Auto. CHoMU Character Studio and CHoMU Systems are included (Project Settings > Plugins). Pick a renderer below."));
++		renderer_container->show();
++		default_files_container->show();
++		return;
++	}
++	const Dictionary e = chomu_templates[p_index];
++	String text = String(e.get("name", "")) + String::utf8(" \u2014 ") + _chomu_tpl_str(e, { "description", "desc", "tagline", "summary" });
++	PackedStringArray extra;
++	const String genre = _chomu_tpl_str(e, { "genre", "category" });
++	if (!genre.is_empty()) {
++		extra.push_back(genre);
++	}
++	String renderer = _chomu_tpl_str(e, { "renderer", "rendering_method" });
++	if (renderer.is_empty() && e.has("renderers") && e["renderers"].get_type() == Variant::ARRAY) {
++		// index.json (CHoMU content build) lists renderers as an array: ["forward_plus", "mobile"].
++		const Array rs = e["renderers"];
++		PackedStringArray names;
++		for (int i = 0; i < rs.size(); i++) {
++			const String r = String(rs[i]);
++			names.push_back(r == "forward_plus" ? String("Forward+") : (r == "gl_compatibility" ? String("Compatibility") : r.capitalize()));
++		}
++		renderer = String(", ").join(names);
++	}
++	if (!renderer.is_empty()) {
++		extra.push_back(vformat(TTR("Renderer: %s"), renderer));
++	}
++	if (e.has("zip_size")) {
++		extra.push_back(String::humanize_size(int64_t(e["zip_size"])));
++	} else if (e.has("size_bytes")) {
++		extra.push_back(String::humanize_size(int64_t(e["size_bytes"])));
++	}
++	if (!extra.is_empty()) {
++		text += "\n" + String::utf8("  \u00b7  ").join(extra);
++	}
++	chomu_template_desc->set_text(text);
++	chomu_template_desc->set_tooltip_text(text);
++	// The template brings its own renderer and files.
++	renderer_container->hide();
++	default_files_container->hide();
++	const String cur_name = project_name->get_text().strip_edges();
++	if (cur_name.is_empty() || cur_name == TTR("New Game Project") || cur_name == String(chomu_template_list->get_meta(SNAME("chomu_auto_name"), String()))) {
++		project_name->set_text(String(e.get("name", "")));
++		chomu_template_list->set_meta(SNAME("chomu_auto_name"), String(e.get("name", "")));
++		_project_name_changed();
++	}
+ }
+ 
+ void ProjectDialog::_notification(int p_what) {
+@@ -1006,6 +1339,10 @@ void ProjectDialog::_notification(int p_what) {
+ 			fdialog_project->connect("file_selected", callable_mp(this, &ProjectDialog::_project_path_selected));
+ 			fdialog_project->connect("canceled", callable_mp(this, &ProjectDialog::show_dialog).bind(false, false), CONNECT_DEFERRED);
+ 			callable_mp((Node *)this, &Node::add_sibling).call_deferred(fdialog_project, false);
++			// CHoMU Engine 1.5.1: re-fit on window resize / phone rotation.
++			if (get_tree() && get_tree()->get_root()) {
++				get_tree()->get_root()->connect(SNAME("size_changed"), callable_mp(this, &ProjectDialog::_chomu_viewport_resized));
++			}
+ 		} break;
+ 	}
+ }
+@@ -1017,8 +1354,17 @@ void ProjectDialog::_bind_methods() {
+ }
+ 
+ ProjectDialog::ProjectDialog() {
++	// CHoMU Engine 1.5.1: all fields live in a ScrollContainer so the OK/Cancel row stays on screen.
++	chomu_scroll = memnew(ScrollContainer);
++	// AUTO (not DISABLED): the content's min width must not force the dialog wider than a small screen.
++	chomu_scroll->set_horizontal_scroll_mode(ScrollContainer::SCROLL_MODE_AUTO);
++	chomu_scroll->set_vertical_scroll_mode(ScrollContainer::SCROLL_MODE_AUTO);
++	add_child(chomu_scroll);
+ 	VBoxContainer *vb = memnew(VBoxContainer);
+-	add_child(vb);
++	vb->set_h_size_flags(Control::SIZE_EXPAND_FILL);
++	vb->set_v_size_flags(Control::SIZE_EXPAND_FILL);
++	chomu_scroll->add_child(vb);
++	chomu_content = vb;
+ 
+ 	name_container = memnew(VBoxContainer);
+ 	vb->add_child(name_container);
+@@ -1103,6 +1449,31 @@ ProjectDialog::ProjectDialog() {
+ 	msg->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
+ 	vb->add_child(msg);
+ 
++	// CHoMU Engine 1.3: template picker (only shown for "Create" when templates are bundled).
++	chomu_template_container = memnew(VBoxContainer);
++	vb->add_child(chomu_template_container);
++	l = memnew(Label);
++	l->set_text(TTRC("CHoMU Template:"));
++	chomu_template_container->add_child(l);
++	chomu_template_list = memnew(ItemList);
++	chomu_template_list->set_icon_mode(ItemList::ICON_MODE_TOP);
++	chomu_template_list->set_max_columns(0);
++	chomu_template_list->set_same_column_width(true);
++	chomu_template_list->set_max_text_lines(2);
++	chomu_template_list->set_custom_minimum_size(Size2(0, 260) * EDSCALE);
++	chomu_template_list->set_accessibility_name(TTRC("CHoMU Template:"));
++	chomu_template_list->connect(SceneStringName(item_selected), callable_mp(this, &ProjectDialog::_chomu_template_selected));
++	chomu_template_list->connect(SceneStringName(gui_input), callable_mp(this, &ProjectDialog::_chomu_list_gui_input));
++	chomu_template_container->add_child(chomu_template_list);
++	chomu_template_desc = memnew(Label);
++	chomu_template_desc->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART);
++	chomu_template_desc->set_custom_minimum_size(Size2(200, 0) * EDSCALE);
++	chomu_template_desc->set_max_lines_visible(3);
++	chomu_template_desc->set_text_overrun_behavior(TextServer::OVERRUN_TRIM_ELLIPSIS);
++	chomu_template_desc->set_mouse_filter(Control::MOUSE_FILTER_PASS);
++	chomu_template_container->add_child(chomu_template_desc);
++	chomu_template_container->hide();
++
+ 	// Renderer selection.
+ 	renderer_container = memnew(VBoxContainer);
+ 	vb->add_child(renderer_container);
+@@ -1160,7 +1531,7 @@ ProjectDialog::ProjectDialog() {
+ 	rvb->add_child(rs_button);
+ 	LinkButton *ri_link = memnew(LinkButton);
+ 	ri_link->set_text(TTRC("More information"));
+-	ri_link->set_uri(GODOT_VERSION_DOCS_URL "/tutorials/rendering/renderers.html");
++	ri_link->set_uri(CHOMU_WEBSITE_URL); // CHoMU Engine
+ 	ri_link->set_h_size_flags(Control::SIZE_SHRINK_CENTER);
+ 	rvb->add_child(ri_link);
+ #if defined(GLES3_ENABLED)
+@@ -1178,6 +1549,8 @@ ProjectDialog::ProjectDialog() {
+ 	renderer_info->set_auto_translate_mode(AUTO_TRANSLATE_MODE_DISABLED);
+ 	renderer_info->set_focus_mode(Control::FOCUS_ACCESSIBILITY);
+ 	renderer_info->set_modulate(Color(1, 1, 1, 0.7));
++	renderer_info->set_autowrap_mode(TextServer::AUTOWRAP_WORD_SMART); // CHoMU 1.5.1: wrap on narrow screens
++	renderer_info->set_custom_minimum_size(Size2(160, 0) * EDSCALE);
+ 	rvb->add_child(renderer_info);
+ 
+ 	rd_not_supported = memnew(Label);
+diff --git a/editor/project_manager/project_dialog.h b/editor/project_manager/project_dialog.h
+index bad5570..726f482 100644
+--- a/editor/project_manager/project_dialog.h
++++ b/editor/project_manager/project_dialog.h
+@@ -37,8 +37,10 @@ class CheckBox;
+ class CheckButton;
+ class EditorFileDialog;
+ class LineEdit;
++class ItemList;
+ class OptionButton;
+ class TextureRect;
++class ScrollContainer;
+ 
+ class ProjectDialog : public ConfirmationDialog {
+ 	GDCLASS(ProjectDialog, ConfirmationDialog);
+@@ -112,6 +114,23 @@ private:
+ 
+ 	BitField<InvalidStateFlag> invalid_state_flags = INVALID_STATE_FLAG_NONE;
+ 
++	// CHoMU Engine 1.3: project templates bundled with the editor (APK assets / chomu_assets/templates).
++	VBoxContainer *chomu_template_container = nullptr;
++	ItemList *chomu_template_list = nullptr;
++	Label *chomu_template_desc = nullptr;
++	Array chomu_templates;
++	bool chomu_templates_loaded = false;
++	void _chomu_load_templates();
++	void _chomu_template_selected(int p_index);
++	Dictionary _chomu_selected_template() const;
++	// CHoMU Engine 1.5.1: keep the dialog (and its OK/Cancel row) inside small/phone screens.
++	ScrollContainer *chomu_scroll = nullptr;
++	VBoxContainer *chomu_content = nullptr;
++	String chomu_desc_full;
++	void _chomu_fit_to_viewport(bool p_recenter = true);
++	void _chomu_viewport_resized();
++	void _chomu_list_gui_input(const Ref<InputEvent> &p_event);
++
+ 	void _set_message(const String &p_msg, MessageType p_type, InputType input_type = PROJECT_PATH);
+ 	void _update_ok_button();
+ 	void _validate_path();
+diff --git a/editor/project_manager/project_list.cpp b/editor/project_manager/project_list.cpp
+index 7f34a47..355f4d1 100644
+--- a/editor/project_manager/project_list.cpp
++++ b/editor/project_manager/project_list.cpp
+@@ -283,7 +283,8 @@ void ProjectListItemControl::set_last_edited_info(const String &p_info) {
+ }
+ 
+ void ProjectListItemControl::set_project_version(const String &p_info) {
+-	project_version->set_text(p_info);
++	// CHoMU Engine: projects made with this engine core show the CHoMU release instead of "4.7".
++	project_version->set_text(p_info == GODOT_VERSION_BRANCH ? String("CHoMU " CHOMU_VERSION) : p_info);
+ }
+ 
+ void ProjectListItemControl::set_unsupported_features(PackedStringArray p_features) {
+@@ -315,11 +316,11 @@ void ProjectListItemControl::set_unsupported_features(PackedStringArray p_featur
+ 				}
+ 
+ 				if (version_match_type != VersionMatchType::PROJECT_USES_SAME) {
+-					String project_version_tooltip_text = TTR("This project was last edited in a different Godot version: ") + p_features[i] + "\n";
++					String project_version_tooltip_text = TTR("This project was last edited in a different engine version: ") + p_features[i] + "\n";
+ 					if (version_match_type == VersionMatchType::PROJECT_USES_OLDER_MAJOR || version_match_type == VersionMatchType::PROJECT_USES_OLDER_MINOR) {
+-						project_version_tooltip_text += vformat(TTR("Opening it will upgrade it to Godot %s.%s."), GODOT_VERSION_MAJOR, GODOT_VERSION_MINOR) + "\n";
++						project_version_tooltip_text += vformat(TTR("Opening it will upgrade it to CHoMU Engine %s (engine core %s.%s)."), CHOMU_VERSION, GODOT_VERSION_MAJOR, GODOT_VERSION_MINOR) + "\n";
+ 					} else if (version_match_type == VersionMatchType::PROJECT_USES_NEWER_MAJOR || version_match_type == VersionMatchType::PROJECT_USES_NEWER_MINOR) {
+-						project_version_tooltip_text += vformat(TTR("Opening it will downgrade it to Godot %s.%s."), GODOT_VERSION_MAJOR, GODOT_VERSION_MINOR) + "\n";
++						project_version_tooltip_text += vformat(TTR("Opening it will downgrade it to CHoMU Engine %s (engine core %s.%s)."), CHOMU_VERSION, GODOT_VERSION_MAJOR, GODOT_VERSION_MINOR) + "\n";
+ 						project_version_tooltip_text += TTR("Downgrading projects is not recommended.") + "\n";
+ 					}
+ 					project_different_version->set_focus_mode(FOCUS_ACCESSIBILITY);
+@@ -331,8 +332,8 @@ void ProjectListItemControl::set_unsupported_features(PackedStringArray p_featur
+ 			} else {
+ 				if (p_features[i] == "3.x") {
+ 					version_match_type = VersionMatchType::PROJECT_USES_OLDER_MAJOR;
+-					String project_version_tooltip_text = TTR("This project was last edited in a different Godot version: ") + p_features[i] + "\n";
+-					project_version_tooltip_text += vformat(TTR("Opening it will upgrade it to Godot %s.%s."), GODOT_VERSION_MAJOR, GODOT_VERSION_MINOR) + "\n";
++					String project_version_tooltip_text = TTR("This project was last edited in a different engine version: ") + p_features[i] + "\n";
++					project_version_tooltip_text += vformat(TTR("Opening it will upgrade it to CHoMU Engine %s (engine core %s.%s)."), CHOMU_VERSION, GODOT_VERSION_MAJOR, GODOT_VERSION_MINOR) + "\n";
+ 					project_different_version->set_focus_mode(FOCUS_ACCESSIBILITY);
+ 					project_different_version->set_tooltip_text(project_version_tooltip_text);
+ 					project_different_version->show();
+@@ -352,7 +353,7 @@ void ProjectListItemControl::set_unsupported_features(PackedStringArray p_featur
+ 		// a proper version number, it will be displayed alongside the "unknown version"
+ 		// warning otherwise.
+ 		if (unknown_version) {
+-			tooltip_text += TTR("This project uses an unknown version of Godot.") + "\n";
++			tooltip_text += TTR("This project uses an unknown engine version.") + "\n";
+ 		}
+ 		if (p_features.size() > 0) {
+ 			String unsupported_features_str = String(", ").join(p_features);
+diff --git a/editor/project_manager/project_manager.cpp b/editor/project_manager/project_manager.cpp
+index 19cf085..31cfef9 100644
+--- a/editor/project_manager/project_manager.cpp
++++ b/editor/project_manager/project_manager.cpp
+@@ -28,6 +28,7 @@
+ /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
+ /**************************************************************************/
+ 
++#include "editor/chomu/chomu_links.h"
+ #include "project_manager.h"
+ 
+ #include "core/config/engine.h"
+@@ -643,7 +644,7 @@ void ProjectManager::_open_selected_projects_check_warnings() {
+ 
+ 	// Check if the config_version property was empty or 0.
+ 	if (config_version == 0) {
+-		ask_update_label->set_text(vformat(TTR("The selected project \"%s\" does not specify its supported Godot version in its configuration file (\"project.godot\").\n\nProject path: %s\n\nIf you proceed with opening it, it will be converted to Godot's current configuration file format.\n\nWarning: You won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
++		ask_update_label->set_text(vformat(TTR("The selected project \"%s\" does not specify its supported engine version in its configuration file (\"project.godot\").\n\nProject path: %s\n\nIf you proceed with opening it, it will be converted to CHoMU Engine's current configuration file format.\n\nWarning: You won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
+ 		ask_update_settings->popup_centered(popup_min_size);
+ 		return;
+ 	}
+@@ -651,7 +652,7 @@ void ProjectManager::_open_selected_projects_check_warnings() {
+ 	if (config_version < ProjectSettings::CONFIG_VERSION) {
+ 		if (config_version == GODOT4_CONFIG_VERSION - 1 && ProjectSettings::CONFIG_VERSION == GODOT4_CONFIG_VERSION) { // Conversion from Godot 3 to 4.
+ 			full_convert_button->show();
+-			ask_update_label->set_text(vformat(TTR("The selected project \"%s\" was generated by Godot 3.x, and needs to be converted for Godot 4.x.\n\nProject path: %s\n\nYou have three options:\n- Convert only the configuration file (\"project.godot\"). Use this to open the project without attempting to convert its scenes, resources and scripts.\n- Convert the entire project including its scenes, resources and scripts (recommended if you are upgrading).\n- Do nothing and go back.\n\nWarning: If you select a conversion option, you won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
++			ask_update_label->set_text(vformat(TTR("The selected project \"%s\" was generated by Godot 3.x, and needs to be converted for CHoMU Engine.\n\nProject path: %s\n\nYou have three options:\n- Convert only the configuration file (\"project.godot\"). Use this to open the project without attempting to convert its scenes, resources and scripts.\n- Convert the entire project including its scenes, resources and scripts (recommended if you are upgrading).\n- Do nothing and go back.\n\nWarning: If you select a conversion option, you won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
+ 			ask_update_settings->get_ok_button()->set_text(TTRC("Convert project.godot Only"));
+ 		} else {
+ 			ask_update_label->set_text(vformat(TTR("The selected project \"%s\" was generated by an older engine version, and needs to be converted for this version.\n\nProject path: %s\n\nDo you want to convert it?\n\nWarning: You won't be able to open the project with previous versions of the engine anymore."), project.project_name, project.path));
+@@ -675,25 +676,25 @@ void ProjectManager::_open_selected_projects_check_warnings() {
+ 			const String &feature = unsupported_features[i];
+ 			if (feature == "Double Precision") {
+ 				ask_update_backup->show();
+-				warning_message += TTR("Warning: This project uses double precision floats, but this version of\nGodot uses single precision floats. Opening this project may cause data loss.\n\n");
++				warning_message += TTR("Warning: This project uses double precision floats, but this version of\nCHoMU Engine uses single precision floats. Opening this project may cause data loss.\n\n");
+ 				unsupported_features.remove_at(i);
+ 				i--;
+ 			} else if (feature == "C#") {
+-				warning_message += TTR("Warning: This project uses C#, but this build of Godot does not have\nthe Mono module. If you proceed you will not be able to use any C# scripts.\n\n");
++				warning_message += TTR("Warning: This project uses C#, but this build of CHoMU Engine does not have\nthe Mono module. If you proceed you will not be able to use any C# scripts.\n\n");
+ 				unsupported_features.remove_at(i);
+ 				i--;
+ 			} else if (ProjectList::project_feature_looks_like_version(feature)) {
+ 				ask_update_backup->show();
+ 				migration_guide_button->show();
+ 				version_convert_feature = feature;
+-				warning_message += vformat(TTR("Warning: This project was last edited in Godot %s. Opening will change it to Godot %s.\n\n"), Variant(feature), Variant(GODOT_VERSION_BRANCH));
++				warning_message += vformat(TTR("Warning: This project was last edited with engine version %s. Opening will change it to CHoMU Engine %s (engine core %s).\n\n"), Variant(feature), Variant(CHOMU_VERSION), Variant(GODOT_VERSION_BRANCH));
+ 				unsupported_features.remove_at(i);
+ 				i--;
+ 			}
+ 		}
+ 		if (!unsupported_features.is_empty()) {
+ 			String unsupported_features_str = String(", ").join(unsupported_features);
+-			warning_message += vformat(TTR("Warning: This project uses the following features not supported by this build of Godot:\n\n%s\n\n"), unsupported_features_str);
++			warning_message += vformat(TTR("Warning: This project uses the following features not supported by this build of CHoMU Engine:\n\n%s\n\n"), unsupported_features_str);
+ 		}
+ 		warning_message += TTR("Open anyway? Project will be modified.");
+ 		ask_update_label->set_horizontal_alignment(HORIZONTAL_ALIGNMENT_CENTER);
+@@ -885,7 +886,7 @@ void ProjectManager::_open_recovery_mode_ask(bool manual) {
+ 	// Only show the initial crash preamble if this popup wasn't manually triggered.
+ 	if (!manual) {
+ 		recovery_mode_details +=
+-				TTR("It looks like Godot crashed when opening this project the last time. If you're having problems editing this project, you can try to open it in Recovery Mode.") +
++				TTR("It looks like CHoMU Engine crashed when opening this project the last time. If you're having problems editing this project, you can try to open it in Recovery Mode.") +
+ 				String::utf8("\n\n");
+ 	}
+ 
+@@ -1182,7 +1183,7 @@ void ProjectManager::_full_convert_button_pressed() {
+ }
+ 
+ void ProjectManager::_migration_guide_button_pressed() {
+-	const String url = vformat("%s/tutorials/migrating/index.html", GODOT_VERSION_DOCS_URL);
++	const String url = CHOMU_WEBSITE_URL; // CHoMU Engine
+ 	OS::get_singleton()->shell_open(url);
+ }
+ 
+@@ -1320,7 +1321,7 @@ void ProjectManager::_titlebar_resized() {
+ }
+ 
+ void ProjectManager::_open_donate_page() {
+-	OS::get_singleton()->shell_open("https://fund.godotengine.org/?ref=project_manager");
++	OS::get_singleton()->shell_open("https://chomu-engine.vercel.app");
+ }
+ 
+ // Object methods.
+@@ -1448,7 +1449,7 @@ ProjectManager::ProjectManager() {
+ 
+ 		title_bar_logo = memnew(Button);
+ 		title_bar_logo->set_flat(true);
+-		title_bar_logo->set_tooltip_text(TTR("About Godot"));
++		title_bar_logo->set_tooltip_text(TTR("About CHoMU Engine"));
+ 		left_hbox->add_child(title_bar_logo);
+ 		title_bar_logo->connect(SceneStringName(pressed), callable_mp(this, &ProjectManager::_show_about));
+ 
+@@ -1731,6 +1732,7 @@ ProjectManager::ProjectManager() {
+ 			donate_btn->set_text(TTRC("Donate"));
+ 			donate_btn->connect(SceneStringName(pressed), callable_mp(this, &ProjectManager::_open_donate_page));
+ 			project_list_sidebar->add_child(donate_btn);
++			donate_btn->hide(); // CHoMU Engine: no upstream donation button.
+ 		}
+ 	}
+ 
+@@ -1745,7 +1747,7 @@ ProjectManager::ProjectManager() {
+ 		asset_library_filler->set_name("AssetLibraryTab");
+ 		Button *asset_library_toggle = _add_main_view(MAIN_VIEW_ASSETLIB, TTRC("Asset Store"), Ref<Texture2D>(), asset_library_filler);
+ 		asset_library_toggle->set_disabled(true);
+-		asset_library_toggle->set_tooltip_text(TTRC("Asset Store not available (due to using Web editor, or because SSL support disabled)."));
++		asset_library_toggle->hide(); // CHoMU Engine: assets live in the CHoMU Store inside the editor.
+ 	}
+ 
+ 	// Footer bar.
+@@ -1755,7 +1757,7 @@ ProjectManager::ProjectManager() {
+ 		footer_bar->add_theme_constant_override("separation", 20 * EDSCALE);
+ 		main_vbox->add_child(footer_bar);
+ 
+-#ifdef ENGINE_UPDATE_CHECK_ENABLED
++#if 0 // CHoMU Engine: no upstream update checks.
+ 		EngineUpdateLabel *update_label = memnew(EngineUpdateLabel);
+ 		footer_bar->add_child(update_label);
+ 		update_label->connect("offline_clicked", callable_mp(this, &ProjectManager::_show_quick_settings));
+@@ -1848,7 +1850,7 @@ ProjectManager::ProjectManager() {
+ 
+ 		ask_full_convert_dialog = memnew(ConfirmationDialog);
+ 		ask_full_convert_dialog->set_autowrap(true);
+-		ask_full_convert_dialog->set_text(TTRC("This option will perform full project conversion, updating scenes, resources and scripts from Godot 3 to work in Godot 4.\n\nNote that this is a best-effort conversion, i.e. it makes upgrading the project easier, but it will not open out-of-the-box and will still require manual adjustments.\n\nIMPORTANT: Make sure to backup your project before converting, as this operation makes it impossible to open it in older versions of Godot."));
++		ask_full_convert_dialog->set_text(TTRC("This option will perform full project conversion, updating scenes, resources and scripts from Godot 3 to work in CHoMU Engine.\n\nNote that this is a best-effort conversion, i.e. it makes upgrading the project easier, but it will not open out-of-the-box and will still require manual adjustments.\n\nIMPORTANT: Make sure to backup your project before converting, as this operation makes it impossible to open it in older versions of Godot."));
+ 		ask_full_convert_dialog->connect(SceneStringName(confirmed), callable_mp(this, &ProjectManager::_perform_full_project_conversion));
+ 		add_child(ask_full_convert_dialog);
+ 
+diff --git a/editor/run/editor_run_bar.cpp b/editor/run/editor_run_bar.cpp
+index 1d61bad..659a83f 100644
+--- a/editor/run/editor_run_bar.cpp
++++ b/editor/run/editor_run_bar.cpp
+@@ -582,7 +582,7 @@ EditorRunBar::EditorRunBar() {
+ 		recovery_mode_popup->set_min_size(Size2(550, 70) * EDSCALE);
+ 		recovery_mode_popup->set_title(TTR("Recovery Mode"));
+ 		recovery_mode_popup->set_text(
+-				TTR("Godot opened the project in Recovery Mode, which is a special mode that can help recover projects that crash the engine upon initialization. The following features have been temporarily disabled:") +
++				TTR("CHoMU Engine opened the project in Recovery Mode, which is a special mode that can help recover projects that crash the engine upon initialization. The following features have been temporarily disabled:") +
+ 				String::utf8("\n\n•  ") + TTR("Tool scripts") +
+ 				String::utf8("\n•  ") + TTR("Editor plugins") +
+ 				String::utf8("\n•  ") + TTR("GDExtension addons") +
+diff --git a/editor/run/game_view_plugin.cpp b/editor/run/game_view_plugin.cpp
+index 80b8af9..f5d9e03 100644
+--- a/editor/run/game_view_plugin.cpp
++++ b/editor/run/game_view_plugin.cpp
+@@ -1748,7 +1748,7 @@ void GameViewPluginBase::_notification(int p_what) {
+ 	switch (p_what) {
+ 		case NOTIFICATION_TRANSLATION_CHANGED: {
+ #ifndef ANDROID_ENABLED
+-			window_wrapper->set_window_title(vformat(TTR("%s - Godot Engine"), TTR("Game Workspace")));
++			window_wrapper->set_window_title(vformat(TTR("%s - CHoMU Engine"), TTR("Game Workspace")));
+ #endif
+ 		} break;
+ 		case NOTIFICATION_ENTER_TREE: {
+diff --git a/editor/script/script_editor_plugin.cpp b/editor/script/script_editor_plugin.cpp
+index 0e60dde..7b7a23e 100644
+--- a/editor/script/script_editor_plugin.cpp
++++ b/editor/script/script_editor_plugin.cpp
+@@ -28,6 +28,7 @@
+ /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
+ /**************************************************************************/
+ 
++#include "editor/chomu/chomu_links.h"
+ #include "script_editor_plugin.h"
+ 
+ #include "core/config/project_settings.h"
+@@ -1116,13 +1117,9 @@ void ScriptEditor::_menu_option(int p_option) {
+ 				const HashMap<String, DocData::ClassDoc>::ConstIterator E = EditorHelp::get_doc_data()->class_list.find(eh->get_class());
+ 				native_class_doc = E && !E->value.is_script_doc;
+ 			}
+-			if (native_class_doc) {
+-				String name = eh->get_class().to_lower();
+-				String doc_url = vformat(GODOT_VERSION_DOCS_URL "/classes/class_%s.html", name);
+-				OS::get_singleton()->shell_open(doc_url);
+-			} else {
+-				OS::get_singleton()->shell_open(GODOT_VERSION_DOCS_URL "/");
+-			}
++			// CHoMU Engine: "Online Docs" opens the CHoMU Engine website.
++			(void)native_class_doc;
++			OS::get_singleton()->shell_open(CHOMU_WEBSITE_URL);
+ 		} break;
+ 		case FILE_MENU_HISTORY_NEXT: {
+ 			_history_forward();
+diff --git a/editor/settings/editor_settings.cpp b/editor/settings/editor_settings.cpp
+index 8dc98d6..9916e6f 100644
+--- a/editor/settings/editor_settings.cpp
++++ b/editor/settings/editor_settings.cpp
+@@ -455,8 +455,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
+ 
+ 	_initial_set("asset_store/use_threads", true);
+ 
+-	Dictionary default_urls;
+-	default_urls["godotengine.org (Official)"] = "https://store.godotengine.org/api/v1";
++	Dictionary default_urls; // CHoMU Engine: no upstream asset library sources (CHoMU Store replaces it).
+ 	_initial_set("asset_store/available_urls", default_urls, true);
+ 
+ 	/* Interface */
+@@ -500,7 +499,7 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
+ 
+ 	{
+ 		const String update_hint = vformat("Disable Update Checks,Auto (%s),Check Newest Preview,Check Newest Stable,Check Newest Patch", (str_compare(GODOT_VERSION_STATUS, "stable") == 0) ? "Stable" : "Preview");
+-		EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_ENUM, "network/connection/check_for_updates", EngineUpdateLabel::UpdateMode::AUTO, update_hint);
++		EDITOR_SETTING_BASIC(Variant::INT, PROPERTY_HINT_ENUM, "network/connection/check_for_updates", EngineUpdateLabel::UpdateMode::DISABLED, update_hint);
+ 	}
+ 
+ 	EDITOR_SETTING_USAGE(Variant::BOOL, PROPERTY_HINT_NONE, "interface/editor/appearance/use_embedded_menu", false, "", PROPERTY_USAGE_DEFAULT | PROPERTY_USAGE_EDITOR_BASIC_SETTING)
+@@ -603,11 +602,11 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
+ 	// Theme
+ 	EDITOR_SETTING_BASIC(Variant::BOOL, PROPERTY_HINT_ENUM, "interface/theme/follow_system_theme", false, "")
+ 	EDITOR_SETTING_BASIC(Variant::STRING, PROPERTY_HINT_ENUM, "interface/theme/style", "Modern", "Modern,Classic")
+-	EDITOR_SETTING_BASIC(Variant::STRING, PROPERTY_HINT_ENUM, "interface/theme/color_preset", "Default", "Default,Breeze Dark,Godot 2,Godot 3,Gray,Light,Solarized (Dark),Solarized (Light),Black (OLED),Custom")
++	EDITOR_SETTING_BASIC(Variant::STRING, PROPERTY_HINT_ENUM, "interface/theme/color_preset", "CHoMU", "CHoMU,Default,Breeze Dark,Godot 2,Godot 3,Gray,Light,Solarized (Dark),Solarized (Light),Black (OLED),Custom")
+ 	EDITOR_SETTING_BASIC(Variant::STRING, PROPERTY_HINT_ENUM, "interface/theme/spacing_preset", "Default", "Compact,Default,Spacious,Custom")
+ 	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_ENUM, "interface/theme/icon_and_font_color", 0, "Auto,Dark,Light")
+-	EDITOR_SETTING_BASIC(Variant::COLOR, PROPERTY_HINT_NONE, "interface/theme/base_color", Color(0.14, 0.14, 0.14), "")
+-	EDITOR_SETTING_BASIC(Variant::COLOR, PROPERTY_HINT_NONE, "interface/theme/accent_color", Color(0.34, 0.62, 1.0), "")
++	EDITOR_SETTING_BASIC(Variant::COLOR, PROPERTY_HINT_NONE, "interface/theme/base_color", Color(0.11, 0.118, 0.145), "")
++	EDITOR_SETTING_BASIC(Variant::COLOR, PROPERTY_HINT_NONE, "interface/theme/accent_color", Color(1.0, 0.353, 0.212), "")
+ 	EDITOR_SETTING_BASIC(Variant::BOOL, PROPERTY_HINT_NONE, "interface/theme/use_system_accent_color", false, "")
+ 	EDITOR_SETTING_BASIC(Variant::FLOAT, PROPERTY_HINT_RANGE, "interface/theme/contrast", 0.3, "-1,1,0.01")
+ 	EDITOR_SETTING(Variant::BOOL, PROPERTY_HINT_NONE, "interface/theme/draw_extra_borders", false, "")
+@@ -615,9 +614,9 @@ void EditorSettings::_load_defaults(Ref<ConfigFile> p_extra_config) {
+ 	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_ENUM, "interface/theme/draw_relationship_lines", (int32_t)EditorThemeManager::RELATIONSHIP_SELECTED_ONLY, "None,Selected Only,All")
+ 	EDITOR_SETTING(Variant::FLOAT, PROPERTY_HINT_RANGE, "interface/theme/relationship_line_opacity", 0.1, "0.00,1,0.01")
+ 	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_RANGE, "interface/theme/border_size", 0, "0,2,1")
+-	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_RANGE, "interface/theme/corner_radius", 4, "0,6,1")
+-	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_RANGE, "interface/theme/base_spacing", 4, "0,8,1")
+-	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_RANGE, "interface/theme/additional_spacing", 0, "0,8,1")
++	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_RANGE, "interface/theme/corner_radius", 6, "0,6,1")
++	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_RANGE, "interface/theme/base_spacing", 5, "0,8,1")
++	EDITOR_SETTING(Variant::INT, PROPERTY_HINT_RANGE, "interface/theme/additional_spacing", 1, "0,8,1")
+ 	EDITOR_SETTING_BASIC(Variant::BOOL, PROPERTY_HINT_NONE, "interface/theme/use_monospace_font_for_editor_symbols", true, "")
+ 	EDITOR_SETTING_USAGE(Variant::STRING, PROPERTY_HINT_GLOBAL_FILE, "interface/theme/custom_theme", "", "*.res,*.tres,*.theme", PROPERTY_USAGE_DEFAULT)
+ 
+@@ -1279,6 +1278,13 @@ void EditorSettings::_handle_setting_compatibility() {
+ 	erase("text_editor/theme/line_spacing"); // See GH-106137.
+ 	erase("interface/editors/show_scene_tree_root_selection");
+ 	erase("asset_library/available_urls"); // Workaround bugged settings treating the previous default as a modified value (see GH-118755).
++	if (!has_setting("chomu/migrated_1_2")) {
++		set_setting("chomu/migrated_1_2", true);
++		set_setting("interface/theme/color_preset", "CHoMU");
++		set_setting("interface/theme/spacing_preset", "Default");
++		set_setting("network/connection/check_for_updates", 0);
++		erase("asset_store/available_urls");
++	}
+ 
+ 	// Handle renamed settings.
+ 	_rename_setting("interface/editor/editor_language", "interface/editor/localization/editor_language");
+diff --git a/editor/shader/text_shader_editor.cpp b/editor/shader/text_shader_editor.cpp
+index 3f1916a..f943af8 100644
+--- a/editor/shader/text_shader_editor.cpp
++++ b/editor/shader/text_shader_editor.cpp
+@@ -28,6 +28,7 @@
+ /* SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.                 */
+ /**************************************************************************/
+ 
++#include "editor/chomu/chomu_links.h"
+ #include "text_shader_editor.h"
+ 
+ #include "core/config/project_settings.h"
+@@ -1638,7 +1639,7 @@ void TextShaderEditor::_menu_option(int p_option) {
+ 			_focus_preview_line(bpoints[bpoint_idx]);
+ 		} break;
+ 		case HELP_DOCS: {
+-			OS::get_singleton()->shell_open(vformat("%s/tutorials/shaders/shader_reference/index.html", GODOT_VERSION_DOCS_URL));
++			OS::get_singleton()->shell_open(CHOMU_WEBSITE_URL); // CHoMU Engine: Online Docs -> CHoMU website.
+ 		} break;
+ 		case EDIT_EMOJI_AND_SYMBOL: {
+ 			tx->show_emoji_and_symbol_picker();
+diff --git a/editor/themes/editor_color_map.cpp b/editor/themes/editor_color_map.cpp
+index 4a648b8..9f39b9b 100644
+--- a/editor/themes/editor_color_map.cpp
++++ b/editor/themes/editor_color_map.cpp
+@@ -90,7 +90,7 @@ void EditorColorMap::create() {
+ 	add_conversion_color_pair("#45ffa2", "#2cff98"); // Aqua
+ 	add_conversion_color_pair("#45d7ff", "#22ccff"); // Blue
+ 	add_conversion_color_pair("#8045ff", "#702aff"); // Purple
+-	add_conversion_color_pair("#ff4596", "#ff2781"); // Pink
++	add_conversion_color_pair("#ff8a3d", "#e8701f"); // Pink
+ 
+ 	// Audio gradients
+ 	add_conversion_color_pair("#e1da5b", "#d6cf4b"); // Yellow
+diff --git a/editor/themes/editor_theme_manager.cpp b/editor/themes/editor_theme_manager.cpp
+index 39f60bf..aca4db4 100644
+--- a/editor/themes/editor_theme_manager.cpp
++++ b/editor/themes/editor_theme_manager.cpp
+@@ -276,7 +276,7 @@ EditorThemeManager::ThemeConfiguration EditorThemeManager::_create_theme_config(
+ 			config.corner_radius = 3;
+ 		} else { // Default
+ 			config.draw_relationship_lines = config.default_relationship_lines;
+-			config.corner_radius = config.default_corner_radius;
++			config.corner_radius = 6; // CHoMU Engine: rounder corners than upstream (4).
+ 		}
+ 
+ 		EditorSettings::get_singleton()->set_initial_value("interface/theme/draw_relationship_lines", config.draw_relationship_lines);
+@@ -296,7 +296,7 @@ EditorThemeManager::ThemeConfiguration EditorThemeManager::_create_theme_config(
+ 		Color system_accent_color = display_server->get_accent_color();
+ 
+ 		if (follow_system_theme) {
+-			String dark_theme = "Default";
++			String dark_theme = "CHoMU";
+ 			String light_theme = "Light";
+ 
+ 			config.preset = light_theme; // Assume light theme if we can't detect system theme attributes.
+@@ -323,7 +323,12 @@ EditorThemeManager::ThemeConfiguration EditorThemeManager::_create_theme_config(
+ 			const float light_contrast = -0.06;
+ 
+ 			// Please use alphabetical order if you're adding a new color preset here.
+-			if (config.preset == "Black (OLED)") {
++			if (config.preset == "CHoMU") {
++				// CHoMU Engine house style: deep slate base, CHoMU orange accent, a little more contrast.
++				preset_accent_color = Color(1.0, 0.353, 0.212);
++				preset_base_color = Color(0.11, 0.118, 0.145);
++				preset_contrast = 0.26;
++			} else if (config.preset == "Black (OLED)") {
+ 				preset_accent_color = Color(0.45, 0.75, 1.0);
+ 				preset_base_color = Color(0, 0, 0);
+ 				// The contrast rate value is irrelevant on a fully black theme.
+@@ -403,10 +408,10 @@ EditorThemeManager::ThemeConfiguration EditorThemeManager::_create_theme_config(
+ 				preset_base_spacing = 6;
+ 				preset_extra_spacing = 2;
+ 				preset_dialogs_buttons_min_size = Size2(112, 36);
+-			} else { // Default
+-				preset_base_spacing = 4;
+-				preset_extra_spacing = 0;
+-				preset_dialogs_buttons_min_size = Size2(105, 34);
++			} else { // Default (CHoMU: roomier, finger-friendly)
++				preset_base_spacing = 5;
++				preset_extra_spacing = 1;
++				preset_dialogs_buttons_min_size = Size2(112, 38);
+ 			}
+ 
+ 			config.base_spacing = preset_base_spacing;
+diff --git a/main/main.cpp b/main/main.cpp
+index 2fc62fd..aca9595 100644
+--- a/main/main.cpp
++++ b/main/main.cpp
+@@ -438,15 +438,15 @@ void Main::print_header(bool p_rich) {
+ 	if (GODOT_VERSION_TIMESTAMP > 0) {
+ 		// Version timestamp available.
+ 		if (p_rich) {
+-			Engine::get_singleton()->print_header_rich("\u001b[38;5;39m" + String(GODOT_VERSION_NAME) + "\u001b[0m v" + get_full_version_string() + " (" + Time::get_singleton()->get_datetime_string_from_unix_time(GODOT_VERSION_TIMESTAMP, true) + " UTC) - \u001b[4m" + String(GODOT_VERSION_WEBSITE));
++			Engine::get_singleton()->print_header_rich("\u001b[38;5;39m" + String(GODOT_VERSION_NAME) + "\u001b[0m " CHOMU_VERSION + " (" + Time::get_singleton()->get_datetime_string_from_unix_time(GODOT_VERSION_TIMESTAMP, true) + " UTC) - \u001b[4m" + String(GODOT_VERSION_WEBSITE));
+ 		} else {
+-			Engine::get_singleton()->print_header(String(GODOT_VERSION_NAME) + " v" + get_full_version_string() + " (" + Time::get_singleton()->get_datetime_string_from_unix_time(GODOT_VERSION_TIMESTAMP, true) + " UTC) - " + String(GODOT_VERSION_WEBSITE));
++			Engine::get_singleton()->print_header(String(GODOT_VERSION_NAME) + " " CHOMU_VERSION + " (" + Time::get_singleton()->get_datetime_string_from_unix_time(GODOT_VERSION_TIMESTAMP, true) + " UTC) - " + String(GODOT_VERSION_WEBSITE));
+ 		}
+ 	} else {
+ 		if (p_rich) {
+-			Engine::get_singleton()->print_header_rich("\u001b[38;5;39m" + String(GODOT_VERSION_NAME) + "\u001b[0m v" + get_full_version_string() + " - \u001b[4m" + String(GODOT_VERSION_WEBSITE));
++			Engine::get_singleton()->print_header_rich("\u001b[38;5;39m" + String(GODOT_VERSION_NAME) + "\u001b[0m " CHOMU_VERSION + " - \u001b[4m" + String(GODOT_VERSION_WEBSITE));
+ 		} else {
+-			Engine::get_singleton()->print_header(String(GODOT_VERSION_NAME) + " v" + get_full_version_string() + " - " + String(GODOT_VERSION_WEBSITE));
++			Engine::get_singleton()->print_header(String(GODOT_VERSION_NAME) + " " CHOMU_VERSION + " - " + String(GODOT_VERSION_WEBSITE));
+ 		}
+ 	}
+ }
+diff --git a/main/main_builders.py b/main/main_builders.py
+index 63d0bb2..a5ebf40 100644
+--- a/main/main_builders.py
++++ b/main/main_builders.py
+@@ -11,7 +11,7 @@ def make_splash(target, source, env):
+         file.write(f"""\
+ #include "core/math/color.h"
+ 
+-static const Color boot_splash_bg_color = Color(0.14, 0.14, 0.14);
++static const Color boot_splash_bg_color = Color(0.149, 0.161, 0.184);
+ inline constexpr const unsigned char boot_splash_png[] = {{
+ {methods.format_buffer(buffer, 1)}
+ }};
+@@ -27,7 +27,7 @@ def make_splash_editor(target, source, env):
+         file.write(f"""\
+ #include "core/math/color.h"
+ 
+-static const Color boot_splash_editor_bg_color = Color(0.125, 0.145, 0.192);
++static const Color boot_splash_editor_bg_color = Color(0.149, 0.161, 0.184);
+ inline constexpr const unsigned char boot_splash_editor_png[] = {{
+ {methods.format_buffer(buffer, 1)}
+ }};
+diff --git a/platform/android/java/editor/build.gradle b/platform/android/java/editor/build.gradle
+index fcbb102..e4a17c2 100644
+--- a/platform/android/java/editor/build.gradle
++++ b/platform/android/java/editor/build.gradle
+@@ -60,10 +60,13 @@ ext {
+ 
+ def generateVersionCode() {
+     int libraryVersionCode = getGodotLibraryVersionCode()
+-    return (libraryVersionCode * editorBuildNumberOffset) + getEditorBuildNumber()
++    // CHoMU Engine 1.5.1: +11 over 1.0 (40702500) so it installs as an update over 1.5 (40702510).
++    return (libraryVersionCode * editorBuildNumberOffset) + getEditorBuildNumber() + 11
+ }
+ 
+ def generateVersionName() {
++    // CHoMU Engine release name (engine core is Godot 4.7.2).
++    return "1.5.1"
+     String libraryVersionName = getGodotLibraryVersionName()
+     int buildNumber = getEditorBuildNumber()
+     return buildNumber == 0 ? libraryVersionName : libraryVersionName + ".$buildNumber"
+@@ -78,7 +81,7 @@ android {
+ 
+     defaultConfig {
+         // The 'applicationId' suffix allows to install Godot 3.x(v3) and 4.x(v4) on the same device
+-        applicationId "org.godotengine.editor.v4"
++        applicationId "com.tejas.chomuengine"
+         versionCode generateVersionCode()
+         versionName generateVersionName()
+         minSdkVersion versions.minSdk
+@@ -86,7 +89,7 @@ android {
+ 
+         missingDimensionStrategy 'products', 'editor'
+         manifestPlaceholders += [
+-            editorAppName: "Godot Engine 4",
++            editorAppName: "CHoMU Engine",
+             editorBuildSuffix: ""
+         ]
+ 
+diff --git a/platform/android/java/editor/src/main/res/values/strings.xml b/platform/android/java/editor/src/main/res/values/strings.xml
+index a383b2d..164e2b1 100644
+--- a/platform/android/java/editor/src/main/res/values/strings.xml
++++ b/platform/android/java/editor/src/main/res/values/strings.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-	<string name="godot_game_activity_name">Godot Play window</string>
++	<string name="godot_game_activity_name">CHoMU Play window</string>
+ 	<string name="denied_storage_permission_error_msg">Missing storage access permission!</string>
+ 	<string name="denied_install_packages_permission_error_msg">Missing install packages permission!</string>
+ 	<string name="game_menu_input_event_joypad_motion_label">Input</string>
+diff --git a/platform/android/java/editor/src/main/res/values/themes.xml b/platform/android/java/editor/src/main/res/values/themes.xml
+index 151b612..ab6fe42 100644
+--- a/platform/android/java/editor/src/main/res/values/themes.xml
++++ b/platform/android/java/editor/src/main/res/values/themes.xml
+@@ -11,6 +11,7 @@
+ 		<!-- Set the theme of the Activity that directly follows your splash
+ 		screen. This is required. -->
+ 		<item name="postSplashScreenTheme">@style/GodotEditorTheme</item>
++		<item name="windowSplashScreenBackground">#26292F</item>
+ 	</style>
+ 
+ 	<style name="GodotEmbeddedGameTheme" parent="@android:style/Theme.DeviceDefault.Panel">
+diff --git a/platform/android/java/lib/src/main/res/values/strings.xml b/platform/android/java/lib/src/main/res/values/strings.xml
+index f3f70f3..27f4d52 100644
+--- a/platform/android/java/lib/src/main/res/values/strings.xml
++++ b/platform/android/java/lib/src/main/res/values/strings.xml
+@@ -2,7 +2,7 @@
+ <resources>
+     <string name="godot_project_name_string">godot-project-name</string>
+     <string name="text_error_title">Error!</string>
+-    <string name="error_engine_setup_message">Unable to set up the Godot Engine! Aborting…</string>
++    <string name="error_engine_setup_message">Unable to set up CHoMU Engine! Aborting…</string>
+     <string name="error_missing_vulkan_requirements_message">Warning - this device does not meet the requirements for Vulkan support</string>
+ 
+ 	<!-- Labels for the dialog action buttons -->
+diff --git a/version.py b/version.py
+index 4b0e55c..fd5cf7f 100644
+--- a/version.py
++++ b/version.py
+@@ -1,9 +1,9 @@
+ short_name = "godot"
+-name = "Godot Engine"
++name = "CHoMU Engine"
+ major = 4
+ minor = 7
+ patch = 2
+ status = "stable"
+ module_config = ""
+-website = "https://godotengine.org"
++website = "https://chomu-engine.vercel.app"
+ docs = "4.7"

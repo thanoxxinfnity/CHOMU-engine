@@ -1,0 +1,26 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Texture2D" path="res://addons/chomu_shaders/assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr" id="1_i3b4t"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_0bhb5"]
+panorama = ExtResource("1_i3b4t")
+
+[sub_resource type="Sky" id="Sky_n0kbt"]
+sky_material = SubResource("PanoramaSkyMaterial_0bhb5")
+radiance_size = 1
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_n0kbt")
+ambient_light_source = 3
+ambient_light_energy = 1.15
+reflected_light_source = 2
+tonemap_mode = 4
+glow_enabled = true
+glow_strength = 0.9
+glow_bloom = 0.03
+fog_enabled = true
+fog_light_color = Color(0.7, 0.78, 0.9, 1)
+fog_density = 0.0015
+fog_aerial_perspective = 0.6
+fog_sky_affect = 0.2

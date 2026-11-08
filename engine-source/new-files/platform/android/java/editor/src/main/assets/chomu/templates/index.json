@@ -1,0 +1,179 @@
+{
+ "version": "1.5.1",
+ "generated_by": "CHoMU content build (v1.5.1, Android)",
+ "templates": [
+  {
+   "id": "EmptyProject",
+   "name": "Empty Project",
+   "builtin": true,
+   "description": "A new project that opens on a realistic starter scene: Poly Haven HDRI sky with a matching sun and shadows, photoscanned ground and boulders, AgX tonemap and light haze, CHoMU Ultra on Auto. CHoMU Character Studio and CHoMU Systems are included (Project Settings > Plugins).",
+   "engine": "CHoMU Engine 1.5.1",
+   "renderers": [
+    "forward_plus",
+    "mobile",
+    "gl_compatibility"
+   ],
+   "files": 0
+  },
+  {
+   "id": "FPSShooter",
+   "name": "FPS Shooter",
+   "description": "Realistic first-person shooter: sunset industrial yard of shipping containers, barriers and a loading dock (Poly Haven 2K PBR), assault-rifle view model with muzzle flash and reload, metallic combat-drone waves, health/ammo HUD.",
+   "zip": "FPSShooter.zip",
+   "size_bytes": 21857479,
+   "size_mb": 20.8,
+   "thumbnail": "FPSShooter.png",
+   "screenshots": [
+    "../shots/FPSShooter_1.png",
+    "../shots/FPSShooter_2.png"
+   ],
+   "engine": "CHoMU Engine 1.5.1",
+   "renderers": [
+    "forward_plus",
+    "mobile"
+   ],
+   "files": 203,
+   "zip_size": 21857479
+  },
+  {
+   "id": "ThirdPersonAdventure",
+   "name": "Third-Person Adventure",
+   "description": "Realistic third-person adventure: spring-arm camera, rigged human hero (male/female, C to swap) with walk/run/sprint/jump, 12 collectible gems in a ruins meadow with real trees, boulders and grass.",
+   "zip": "ThirdPersonAdventure.zip",
+   "size_bytes": 38195084,
+   "size_mb": 36.4,
+   "thumbnail": "ThirdPersonAdventure.png",
+   "screenshots": [
+    "../shots/ThirdPersonAdventure_1.png",
+    "../shots/ThirdPersonAdventure_2.png"
+   ],
+   "engine": "CHoMU Engine 1.5.1",
+   "renderers": [
+    "forward_plus",
+    "mobile"
+   ],
+   "files": 92,
+   "zip_size": 38195084
+  },
+  {
+   "id": "CarDriving",
+   "name": "Car Driving",
+   "description": "Realistic car driving: VehicleBody3D concept car with clear-coat paint and headlights, chase/bonnet cameras, wet asphalt circuit with barriers in an open area, speedometer, lap timer.",
+   "zip": "CarDriving.zip",
+   "size_bytes": 36297365,
+   "size_mb": 34.6,
+   "thumbnail": "CarDriving.png",
+   "screenshots": [
+    "../shots/CarDriving_1.png",
+    "../shots/CarDriving_2.png"
+   ],
+   "engine": "CHoMU Engine 1.5.1",
+   "renderers": [
+    "forward_plus",
+    "mobile"
+   ],
+   "files": 69,
+   "zip_size": 36297365
+  },
+  {
+   "id": "Horror",
+   "name": "Horror",
+   "description": "Realistic horror: dark abandoned house built from Poly Haven props, flashlight with battery, volumetric fog, patrolling ghost on a navmesh, hide in wardrobes, jump scare, key + exit objective.",
+   "zip": "Horror.zip",
+   "size_bytes": 30402858,
+   "size_mb": 29.0,
+   "thumbnail": "Horror.png",
+   "screenshots": [
+    "../shots/Horror_1.png",
+    "../shots/Horror_2.png"
+   ],
+   "engine": "CHoMU Engine 1.5.1",
+   "renderers": [
+    "forward_plus",
+    "mobile"
+   ],
+   "files": 268,
+   "zip_size": 30402858
+  },
+  {
+   "id": "OpenWorld",
+   "name": "Open World",
+   "description": "Realistic open world: 512 m Terrain3D valley with photoreal Poly Haven materials, scanned firs, trees, shrubs and rocks with LOD, HDRI sky with matching sun, realistic human explorer (GDScript terrain fallback).",
+   "zip": "OpenWorld.zip",
+   "size_bytes": 53419063,
+   "size_mb": 50.9,
+   "thumbnail": "OpenWorld.png",
+   "screenshots": [
+    "../shots/OpenWorld_1.png",
+    "../shots/OpenWorld_2.png"
+   ],
+   "engine": "CHoMU Engine 1.5.1",
+   "renderers": [
+    "forward_plus",
+    "mobile"
+   ],
+   "files": 237,
+   "zip_size": 53419063
+  },
+  {
+   "id": "AnimeVFXArena",
+   "name": "Anime VFX Arena",
+   "description": "Anime VFX arena with realistic CC0 heroine (toon-shaded): blue energy orb, red slash barrage and a sphere-field ultimate with screen shake and bloom in a stone-ring arena; mobile fallback.",
+   "zip": "AnimeVFXArena.zip",
+   "size_bytes": 2897769,
+   "size_mb": 2.8,
+   "thumbnail": "AnimeVFXArena.png",
+   "screenshots": [
+    "../shots/AnimeVFXArena_1.png",
+    "../shots/AnimeVFXArena_2.png"
+   ],
+   "engine": "CHoMU Engine 1.5.1",
+   "renderers": [
+    "forward_plus",
+    "mobile"
+   ],
+   "files": 62,
+   "zip_size": 2897769
+  },
+  {
+   "id": "AINPCChat",
+   "name": "AI NPC Chat",
+   "description": "Offline AI NPC in a realistic shop: chat with Mehra the shopkeeper (realistic CC0 humans, 9 Poly Haven props) through a speech-bubble UI, powered by NobodyWho + a 398 MB Qwen2.5-0.5B GGUF downloaded on first run; scripted fallback.",
+   "zip": "AINPCChat.zip",
+   "size_bytes": 68315569,
+   "size_mb": 65.2,
+   "thumbnail": "AINPCChat.png",
+   "screenshots": [
+    "../shots/AINPCChat_1.png",
+    "../shots/AINPCChat_2.png"
+   ],
+   "engine": "CHoMU Engine 1.5.1",
+   "renderers": [
+    "forward_plus",
+    "mobile"
+   ],
+   "files": 155,
+   "zip_size": 68315569
+  },
+  {
+   "id": "UltraGraphicsDemo",
+   "name": "Ultra Graphics Demo",
+   "renderers": [
+    "mobile",
+    "forward_plus"
+   ],
+   "description": "CHoMU Ultra graphics showcase: lake valley with wind-blown grass and reeds, water with foam and refraction, wet stone plaza with puddles, gold and crate hero materials, atmospheric sky, fog and colour grading. Buttons switch Low / Medium / Mobile Ultra / PC Cinematic presets live; adaptive resolution on phones.",
+   "zip": "UltraGraphicsDemo.zip",
+   "size_bytes": 773653,
+   "size_mb": 0.7,
+   "thumbnail": "UltraGraphicsDemo.png",
+   "screenshots": [
+    "../shots/UltraGraphicsDemo_1.png",
+    "../shots/UltraGraphicsDemo_2.png"
+   ],
+   "engine": "CHoMU Engine 1.5.1",
+   "files": 72,
+   "zip_size": 773653
+  }
+ ]
+}

@@ -31,7 +31,7 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 853 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 926 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
@@ -157,17 +157,24 @@ Built by free models, each one headless-tested and reviewed before merge. Each r
 | S-56 | Asset Handle / UUID Resolver | `sheet/asset_handle_uuid_resolver.gd` | 12 |
 | S-57 | Asset Metadata Validator | `sheet/asset_metadata_validator.gd` | 5 |
 | S-61 | Audio profiling | `sheet/audio_profiling.gd` | 18 |
+| S-62 | Auto-tagging assets | `sheet/auto_tagging_assets.gd` | 6 |
 | S-64 | Bullet Penetration Depth Tracker | `sheet/bullet_penetration_depth_tracker.gd` | 22 |
+| S-65 | CAS importer cache | `sheet/cas_importer_cache.gd` | 22 |
 | S-66 | Character Controller Slope Sliding | `sheet/character_controller_slope_sliding.gd` | 10 |
+| S-67 | Character controller | `sheet/character_controller.gd` | 9 |
 | S-73 | Coroutine State Serialization | `sheet/coroutine_state_serialization.gd` | 16 |
 | S-77 | Custom Bézier Curve Editor Widget | `sheet/custom_b_zier_curve_editor_widget.gd` | 6 |
 | S-78 | Debug Draw Gizmo Pipeline | `sheet/debug_draw_gizmo_pipeline.gd` | 17 |
+| S-80 | Dependency graph | `sheet/dependency_graph.gd` | 10 |
 | S-82 | Distance attenuation | `sheet/distance_attenuation.gd` | 15 |
+| S-88 | Entity / GameObject Registry | `sheet/entity_gameobject_registry.gd` | 10 |
 | S-94 | Fluid / Particle Collision Dynamics | `sheet/fluid_particle_collision_dynamics.gd` | 10 |
 | S-95 | Global Variable & Property Registry | `sheet/global_variable_property_registry.gd` | 11 |
 | S-96 | Gradient Color Picker Tool | `sheet/gradient_color_picker_tool.gd` | 17 |
+| S-100 | Immediate Mode / Retained Mode GUI Hybrid | `sheet/immediate_mode_retained_mode_gui_hybrid.gd` | 10 |
 | S-107 | Material Property Block System | `sheet/material_property_block_system.gd` | 10 |
 | S-108 | Multi-Select Transform Gizmo Handler | `sheet/multi_select_transform_gizmo_handler.gd` | 8 |
+| S-110 | Navmesh streaming | `sheet/navmesh_streaming.gd` | 6 |
 <!-- /SWARM-SHEET -->
 
 ## License

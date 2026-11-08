@@ -1,0 +1,42 @@
+; Engine configuration file.
+; It's best edited using the editor UI and not directly,
+; since the parameters that go here are not all obvious.
+;
+; Format:
+;   [section] ; section goes between []
+;   param=value ; assign values to parameters
+
+config_version=5
+
+[application]
+
+config/name="CHoMU Shader Pack Demo"
+config/description="Look presets, material shaders and a Poly Haven asset browser for CHoMU Engine (Godot 4.7.2)."
+config/version="0.1"
+run/main_scene="res://demo/demo_street.tscn"
+config/features=PackedStringArray("4.7", "Mobile")
+
+[autoload]
+
+ChomuLooks="*res://addons/chomu_shaders/looks/chomu_looks.gd"
+
+[display]
+
+window/size/viewport_width=1280
+window/size/viewport_height=720
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+window/handheld/orientation=4
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/chomu_shaders/plugin.cfg")
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=true
+
+[rendering]
+
+renderer/rendering_method="mobile"
+textures/vram_compression/import_etc2_astc=true

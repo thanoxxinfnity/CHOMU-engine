@@ -1,0 +1,74 @@
+CHoMU Shader Pack v0.2 - bundled assets
+All assets below are from Poly Haven (https://polyhaven.com) and licensed CC0 1.0 (public domain).
+No attribution is legally required; credited here with thanks.
+Assets fetched at runtime from the Poly Haven tab are CC0 too (Powered by Poly Haven - https://polyhaven.com).
+Bundled HDRIs are 1k (Realistic sky 2k); larger resolutions download on demand.
+
+[HDRI] Kloofendal 48d Partly Cloudy (Pure Sky)  (id: kloofendal_48d_partly_cloudy_puresky, used for: clear_day)
+    Author(s): Greg Zaal (Original), Jarod Guest (Sky edits)
+    URL: https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+    License: CC0
+[HDRI] Venice Sunset  (id: venice_sunset, used for: sunset)
+    Author(s): Greg Zaal (All)
+    URL: https://polyhaven.com/a/venice_sunset
+    License: CC0
+[HDRI] Overcast Soil (Pure Sky)  (id: overcast_soil_puresky, used for: overcast)
+    Author(s): Jarod Guest (Sky Edits), Sergej Majboroda (Original)
+    URL: https://polyhaven.com/a/overcast_soil_puresky
+    License: CC0
+[HDRI] Moonlit Golf  (id: moonlit_golf, used for: night)
+    Author(s): Greg Zaal (All)
+    URL: https://polyhaven.com/a/moonlit_golf
+    License: CC0
+[HDRI] Misty Pines  (id: misty_pines, used for: foggy)
+    Author(s): Greg Zaal (All)
+    URL: https://polyhaven.com/a/misty_pines
+    License: CC0
+[HDRI] Wide Street 01  (id: wide_street_01, used for: urban)
+    Author(s): Sergej Majboroda (All)
+    URL: https://polyhaven.com/a/wide_street_01
+    License: CC0
+[HDRI] Shanghai Bund  (id: shanghai_bund, used for: city_night)
+    Author(s): Greg Zaal (All)
+    URL: https://polyhaven.com/a/shanghai_bund
+    License: CC0
+[Texture] Asphalt 02  (id: asphalt_02, used for: road)
+    Author(s): Rob Tuytel (All)
+    URL: https://polyhaven.com/a/asphalt_02
+    License: CC0
+[Texture] Concrete Floor Worn 001  (id: concrete_floor_worn_001, used for: concrete)
+    Author(s): Dimitrios Savva (Photography), Rico Cilliers (Processing)
+    URL: https://polyhaven.com/a/concrete_floor_worn_001
+    License: CC0
+[Texture] Red Brick 03  (id: red_brick_03, used for: brick)
+    Author(s): Rob Tuytel (All)
+    URL: https://polyhaven.com/a/red_brick_03
+    License: CC0
+[Texture] Pavement 02  (id: pavement_02, used for: sidewalk)
+    Author(s): Dario Barresi (Processing), Charlotte Baglioni (Photography)
+    URL: https://polyhaven.com/a/pavement_02
+    License: CC0
+[Texture] Leafy Grass  (id: leafy_grass, used for: grass)
+    Author(s): Charlotte Baglioni (All)
+    URL: https://polyhaven.com/a/leafy_grass
+    License: CC0
+[Texture] Weathered Brown Planks  (id: weathered_brown_planks, used for: wood)
+    Author(s): Dimitrios Savva (Photography), Rico Cilliers (Processing)
+    URL: https://polyhaven.com/a/weathered_brown_planks
+    License: CC0
+[Texture] Beige Wall 001  (id: beige_wall_001, used for: plaster)
+    Author(s): Dimitrios Savva (Photography), Rico Cilliers (Processing)
+    URL: https://polyhaven.com/a/beige_wall_001
+    License: CC0
+[Model] Street Lamp 01  (id: street_lamp_01, used for: prop)
+    Author(s): Josh Dean (All)
+    URL: https://polyhaven.com/a/street_lamp_01
+    License: CC0
+[Model] Concrete Road Barrier  (id: concrete_road_barrier, used for: prop)
+    Author(s): Amal Kumar (All)
+    URL: https://polyhaven.com/a/concrete_road_barrier
+    License: CC0
+[Model] Fire Hydrant  (id: fire_hydrant, used for: prop)
+    Author(s): Gonçalo Felício (All)
+    URL: https://polyhaven.com/a/fire_hydrant
+    License: CC0

@@ -1,0 +1,102 @@
+[gd_scene load_steps=12 format=3]
+
+[ext_resource type="Texture2D" path="res://assets/sky/sky_kloofendal_48d_2k.hdr" id="1_sky"]
+[ext_resource type="Texture2D" path="res://assets/ground/ground_diff.jpg" id="2_gd"]
+[ext_resource type="Texture2D" path="res://assets/ground/ground_nor.jpg" id="2_gn"]
+[ext_resource type="Texture2D" path="res://assets/ground/ground_arm.jpg" id="2_ga"]
+[ext_resource type="Script" path="res://scripts/fly_camera.gd" id="3_cam"]
+[ext_resource type="PackedScene" path="res://assets/rocks/boulder_01.glb" id="4_rock"]
+
+[sub_resource type="PanoramaSkyMaterial" id="sky_mat"]
+panorama = ExtResource("1_sky")
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+radiance_size = 2
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_sky_contribution = 0.9
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 0.95
+ssao_enabled = true
+ssao_radius = 1.2
+glow_enabled = true
+glow_intensity = 0.35
+glow_bloom = 0.03
+glow_blend_mode = 1
+fog_enabled = true
+fog_light_color = Color(0.68, 0.76, 0.88, 1)
+fog_density = 0.0015
+fog_aerial_perspective = 0.5
+fog_sky_affect = 0.15
+adjustment_enabled = true
+adjustment_contrast = 1.05
+adjustment_saturation = 1.05
+
+[sub_resource type="StandardMaterial3D" id="ground_mat"]
+albedo_texture = ExtResource("2_gd")
+metallic_specular = 0.4
+roughness = 1.0
+roughness_texture = ExtResource("2_ga")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_gn")
+ao_enabled = true
+ao_light_affect = 0.35
+ao_texture = ExtResource("2_ga")
+uv1_scale = Vector3(0.15, 0.15, 0.15)
+uv1_triplanar = true
+uv1_world_triplanar = true
+texture_filter = 5
+
+[sub_resource type="PlaneMesh" id="ground_mesh"]
+material = SubResource("ground_mat")
+size = Vector2(240, 240)
+
+[sub_resource type="WorldBoundaryShape3D" id="ground_shape"]
+
+[node name="Main" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.826098, 0, 0.563526, 0.418123, 0.670427, -0.612945, -0.377803, 0.741976, 0.553838, 0, 10, 0)
+light_color = Color(1, 0.96, 0.88, 1)
+light_energy = 1.35
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_blur = 1.5
+directional_shadow_max_distance = 120.0
+editor_description = "Direction and colour match the sun in the HDRI sky (Kloofendal 48d, elevation 48 deg). Rotate the sky and this light together."
+
+[node name="Ground" type="StaticBody3D" parent="."]
+
+[node name="Mesh" type="MeshInstance3D" parent="Ground"]
+mesh = SubResource("ground_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Ground"]
+shape = SubResource("ground_shape")
+
+[node name="Props" type="Node3D" parent="."]
+
+[node name="Boulder1" parent="Props" instance=ExtResource("4_rock")]
+transform = Transform3D(1.50351, 0, -0.547232, 0, 1.6, 0, 0.547232, -0, 1.50351, -3.2, -0.35, -3)
+
+[node name="Boulder2" parent="Props" instance=ExtResource("4_rock")]
+transform = Transform3D(-1.83851, 0, -1.54269, 0, 2.4, -0, 1.54269, -0, -1.83851, 4.5, -0.3, -6.5)
+
+[node name="Boulder3" parent="Props" instance=ExtResource("4_rock")]
+transform = Transform3D(0.905867, 0, -3.38074, 0, 3.5, 0, 3.38074, -0, 0.905867, -9, -0.4, -14)
+
+[node name="Boulder4" parent="Props" instance=ExtResource("4_rock")]
+transform = Transform3D(1.4, 0, 2.42487, -0, 2.8, 0, -2.42487, -0, 1.4, 10, -0.3, -18)
+
+[node name="Camera" type="Camera3D" parent="."]
+transform = Transform3D(1, 0, -0, -0, 0.990268, -0.139173, 0, 0.139173, 0.990268, 0, 1.7, 7)
+fov = 60.0
+script = ExtResource("3_cam")

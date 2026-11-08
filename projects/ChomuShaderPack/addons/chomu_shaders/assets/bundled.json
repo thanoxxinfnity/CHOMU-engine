@@ -1,0 +1,195 @@
+[
+ {
+  "type": "hdris",
+  "id": "kloofendal_48d_partly_cloudy_puresky",
+  "name": "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  "authors": {
+   "Greg Zaal": "Original",
+   "Jarod Guest": "Sky edits"
+  },
+  "role": "clear_day",
+  "main": "res://addons/chomu_shaders/assets/hdri/kloofendal_48d_partly_cloudy_puresky_2k.hdr",
+  "thumb_res": "res://addons/chomu_shaders/assets/hdri/kloofendal_48d_partly_cloudy_puresky_thumb.png"
+ },
+ {
+  "type": "hdris",
+  "id": "venice_sunset",
+  "name": "Venice Sunset",
+  "authors": {
+   "Greg Zaal": "All"
+  },
+  "role": "sunset",
+  "main": "res://addons/chomu_shaders/assets/hdri/venice_sunset_1k.hdr",
+  "thumb_res": "res://addons/chomu_shaders/assets/hdri/venice_sunset_thumb.png"
+ },
+ {
+  "type": "hdris",
+  "id": "overcast_soil_puresky",
+  "name": "Overcast Soil (Pure Sky)",
+  "authors": {
+   "Jarod Guest": "Sky Edits",
+   "Sergej Majboroda": "Original"
+  },
+  "role": "overcast",
+  "main": "res://addons/chomu_shaders/assets/hdri/overcast_soil_puresky_1k.hdr",
+  "thumb_res": "res://addons/chomu_shaders/assets/hdri/overcast_soil_puresky_thumb.png"
+ },
+ {
+  "type": "hdris",
+  "id": "moonlit_golf",
+  "name": "Moonlit Golf",
+  "authors": {
+   "Greg Zaal": "All"
+  },
+  "role": "night",
+  "main": "res://addons/chomu_shaders/assets/hdri/moonlit_golf_1k.hdr",
+  "thumb_res": "res://addons/chomu_shaders/assets/hdri/moonlit_golf_thumb.png"
+ },
+ {
+  "type": "hdris",
+  "id": "misty_pines",
+  "name": "Misty Pines",
+  "authors": {
+   "Greg Zaal": "All"
+  },
+  "role": "foggy",
+  "main": "res://addons/chomu_shaders/assets/hdri/misty_pines_1k.hdr",
+  "thumb_res": "res://addons/chomu_shaders/assets/hdri/misty_pines_thumb.png"
+ },
+ {
+  "type": "hdris",
+  "id": "wide_street_01",
+  "name": "Wide Street 01",
+  "authors": {
+   "Sergej Majboroda": "All"
+  },
+  "role": "urban",
+  "main": "res://addons/chomu_shaders/assets/hdri/wide_street_01_1k.hdr",
+  "thumb_res": "res://addons/chomu_shaders/assets/hdri/wide_street_01_thumb.png"
+ },
+ {
+  "type": "hdris",
+  "id": "shanghai_bund",
+  "name": "Shanghai Bund",
+  "authors": {
+   "Greg Zaal": "All"
+  },
+  "role": "city_night",
+  "main": "res://addons/chomu_shaders/assets/hdri/shanghai_bund_1k.hdr",
+  "thumb_res": "res://addons/chomu_shaders/assets/hdri/shanghai_bund_thumb.png"
+ },
+ {
+  "type": "textures",
+  "id": "asphalt_02",
+  "name": "Asphalt 02",
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "role": "road",
+  "dir": "res://addons/chomu_shaders/assets/textures/asphalt_02/",
+  "thumb_res": "res://addons/chomu_shaders/assets/textures/asphalt_02/asphalt_02_thumb.png"
+ },
+ {
+  "type": "textures",
+  "id": "concrete_floor_worn_001",
+  "name": "Concrete Floor Worn 001",
+  "authors": {
+   "Dimitrios Savva": "Photography",
+   "Rico Cilliers": "Processing"
+  },
+  "role": "concrete",
+  "dir": "res://addons/chomu_shaders/assets/textures/concrete_floor_worn_001/",
+  "thumb_res": "res://addons/chomu_shaders/assets/textures/concrete_floor_worn_001/concrete_floor_worn_001_thumb.png"
+ },
+ {
+  "type": "textures",
+  "id": "red_brick_03",
+  "name": "Red Brick 03",
+  "authors": {
+   "Rob Tuytel": "All"
+  },
+  "role": "brick",
+  "dir": "res://addons/chomu_shaders/assets/textures/red_brick_03/",
+  "thumb_res": "res://addons/chomu_shaders/assets/textures/red_brick_03/red_brick_03_thumb.png"
+ },
+ {
+  "type": "textures",
+  "id": "pavement_02",
+  "name": "Pavement 02",
+  "authors": {
+   "Dario Barresi": "Processing",
+   "Charlotte Baglioni": "Photography"
+  },
+  "role": "sidewalk",
+  "dir": "res://addons/chomu_shaders/assets/textures/pavement_02/",
+  "thumb_res": "res://addons/chomu_shaders/assets/textures/pavement_02/pavement_02_thumb.png"
+ },
+ {
+  "type": "textures",
+  "id": "leafy_grass",
+  "name": "Leafy Grass",
+  "authors": {
+   "Charlotte Baglioni": "All"
+  },
+  "role": "grass",
+  "dir": "res://addons/chomu_shaders/assets/textures/leafy_grass/",
+  "thumb_res": "res://addons/chomu_shaders/assets/textures/leafy_grass/leafy_grass_thumb.png"
+ },
+ {
+  "type": "textures",
+  "id": "weathered_brown_planks",
+  "name": "Weathered Brown Planks",
+  "authors": {
+   "Dimitrios Savva": "Photography",
+   "Rico Cilliers": "Processing"
+  },
+  "role": "wood",
+  "dir": "res://addons/chomu_shaders/assets/textures/weathered_brown_planks/",
+  "thumb_res": "res://addons/chomu_shaders/assets/textures/weathered_brown_planks/weathered_brown_planks_thumb.png"
+ },
+ {
+  "type": "textures",
+  "id": "beige_wall_001",
+  "name": "Beige Wall 001",
+  "authors": {
+   "Dimitrios Savva": "Photography",
+   "Rico Cilliers": "Processing"
+  },
+  "role": "plaster",
+  "dir": "res://addons/chomu_shaders/assets/textures/beige_wall_001/",
+  "thumb_res": "res://addons/chomu_shaders/assets/textures/beige_wall_001/beige_wall_001_thumb.png"
+ },
+ {
+  "type": "models",
+  "id": "street_lamp_01",
+  "name": "Street Lamp 01",
+  "authors": {
+   "Josh Dean": "All"
+  },
+  "role": "prop",
+  "main": "res://addons/chomu_shaders/assets/models/street_lamp_01/street_lamp_01_1k.gltf",
+  "dir": "res://addons/chomu_shaders/assets/models/street_lamp_01/"
+ },
+ {
+  "type": "models",
+  "id": "concrete_road_barrier",
+  "name": "Concrete Road Barrier",
+  "authors": {
+   "Amal Kumar": "All"
+  },
+  "role": "prop",
+  "main": "res://addons/chomu_shaders/assets/models/concrete_road_barrier/concrete_road_barrier_1k.gltf",
+  "dir": "res://addons/chomu_shaders/assets/models/concrete_road_barrier/"
+ },
+ {
+  "type": "models",
+  "id": "fire_hydrant",
+  "name": "Fire Hydrant",
+  "authors": {
+   "Gon\u00e7alo Fel\u00edcio": "All"
+  },
+  "role": "prop",
+  "main": "res://addons/chomu_shaders/assets/models/fire_hydrant/fire_hydrant_1k.gltf",
+  "dir": "res://addons/chomu_shaders/assets/models/fire_hydrant/"
+ }
+]

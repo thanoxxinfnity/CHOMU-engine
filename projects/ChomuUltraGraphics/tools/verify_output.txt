@@ -1,0 +1,80 @@
+CHoMU Ultra v0.1 headless verification - Godot 4.7.2.stable (linux arm64, --headless, dummy renderer, no GPU)
+Run: godot --headless --path . -s tools/verify.gd
+
+== 1. GDScript compile
+  PASS script res://addons/chomu_ultra/boot.gd
+  PASS script res://addons/chomu_ultra/chomu_ultra.gd
+  PASS script res://addons/chomu_ultra/device_tier.gd
+  PASS script res://addons/chomu_ultra/governor.gd
+  PASS script res://addons/chomu_ultra/plugin.gd
+  PASS script res://addons/chomu_ultra/presets.gd
+  PASS script res://addons/chomu_ultra/post/chomu_post_layer.gd
+  PASS script res://addons/chomu_ultra/post/lens_flare.gd
+  PASS script res://demo/demo.gd
+  PASS script res://demo/demo_ui.gd
+  PASS script res://demo/foliage_scatter.gd
+  PASS script res://demo/orbit_camera.gd
+== 2. Shader front-end parse
+  PASS shader res://addons/chomu_ultra/shaders/foliage.gdshader (17 uniforms)
+  PASS shader res://addons/chomu_ultra/shaders/heat_haze.gdshader (5 uniforms)
+  PASS shader res://addons/chomu_ultra/shaders/hero_pbr.gdshader (24 uniforms)
+  PASS shader res://addons/chomu_ultra/shaders/lens_flare.gdshader (5 uniforms)
+  PASS shader res://addons/chomu_ultra/shaders/post_grade.gdshader (20 uniforms)
+  PASS shader res://addons/chomu_ultra/shaders/sky_atmosphere.gdshader (18 uniforms)
+  PASS shader res://addons/chomu_ultra/shaders/terrain_triplanar.gdshader (31 uniforms)
+  PASS shader res://addons/chomu_ultra/shaders/water.gdshader (24 uniforms)
+== 3. Preset keys exist in this Godot build
+  PASS Low keys valid 
+  PASS Medium keys valid 
+  PASS Mobile Ultra keys valid 
+  PASS PC Cinematic keys valid 
+== 4. Device tier heuristic
+  PASS Android / Adreno (TM) 619 / 6 GB / mobile -> Medium (got Medium)
+  PASS Android / Adreno (TM) 710 / 8 GB / mobile -> Mobile Ultra (got Mobile Ultra)
+  PASS Android / Mali-G57 MC2 / 6 GB / mobile -> Medium (got Medium)
+  PASS Android / Mali-G615 MC2 / 8 GB / mobile -> Mobile Ultra (got Mobile Ultra)
+  PASS Android / Mali-G615 MC2 / 4 GB / mobile -> Medium (got Medium)
+  PASS Android / Mali-G52 MC2 / 4 GB / mobile -> Low (got Low)
+  PASS Android / PowerVR Rogue GE8320 / 3 GB / gl_compatibility -> Low (got Low)
+  PASS Windows / NVIDIA GeForce RTX 3060 / 16 GB / forward_plus -> PC Cinematic (got PC Cinematic)
+  PASS Windows / Intel(R) UHD Graphics 620 / 8 GB / forward_plus -> Medium (got Medium)
+  PASS Linux / NVIDIA GeForce RTX 4070 / 32 GB / mobile -> Mobile Ultra (got Mobile Ultra)
+   this machine: { "tier": 1, "preset": "Medium", "reason": "desktop GPU \'\', Mobile renderer", "gpu": "", "os": "Linux", "ram_gb": 7.8, "renderer": "mobile", "cores": 2, "vendor": "", "model": "GenericDevice" }
+== 5. Demo scene
+  PASS demo.tscn loads
+  PASS demo.tscn instantiates
+CHoMU Ultra: applied Medium (renderer mobile, 44 changes, 1 skipped)
+CHoMU Ultra: applied Medium (renderer mobile, 44 changes, 1 skipped)
+  PASS WorldEnvironment present
+  PASS grass multimesh built (3000)
+CHoMU Ultra: applied Low (renderer mobile, 36 changes, 1 skipped)
+  PASS apply(Low) -> Low, 36 applied, skipped ["rs.ssao/ssil/ssr/sdfgi/volumetric (renderer mobile)"]
+CHoMU Ultra: applied Medium (renderer mobile, 44 changes, 1 skipped)
+  PASS apply(Medium) -> Medium, 44 applied, skipped ["rs.ssao/ssil/ssr/sdfgi/volumetric (renderer mobile)"]
+CHoMU Ultra: applied Mobile Ultra (renderer mobile, 54 changes, 1 skipped)
+  PASS apply(Mobile Ultra) -> Mobile Ultra, 54 applied, skipped ["rs.ssao/ssil/ssr/sdfgi/volumetric (renderer mobile)"]
+CHoMU Ultra: applied PC Cinematic (renderer mobile, 70 changes, 1 skipped)
+  PASS apply(PC Cinematic) -> PC Cinematic, 70 applied, skipped ["rs.ssao/ssil/ssr/sdfgi/volumetric (renderer mobile)"]
+CHoMU Ultra: applied Medium (renderer mobile, 44 changes, 1 skipped)
+  PASS apply(Auto) -> Medium, 44 applied, skipped ["rs.ssao/ssil/ssr/sdfgi/volumetric (renderer mobile)"]
+CHoMU Ultra: applied PC Cinematic (renderer mobile, 70 changes, 1 skipped)
+  PASS apply(PC Cinematic, options) skipped ["rs.ssao/ssil/ssr/sdfgi/volumetric (renderer mobile)"]
+  PASS static current_preset readable via script.get() (governor path)
+  PASS post layer has Grade + Flare passes
+  PASS adaptive governor created
+== RESULT: 0 failures
+
+== Headless editor self-test (copy of project, plugin subclass driving apply_preset on demo.tscn)
+SELFTEST toolbar button: Apply CHoMU Ultra picker items: 4
+SELFTEST edited root: Demo:<Node3D#1481528907468>
+SELFTEST renderer setting now: forward_plus
+SELFTEST env sdfgi=true ssil=true volfog=true tonemap=4
+SELFTEST after undo sdfgi=false
+SELFTEST env after Mobile Ultra sdfgi=false glow=true fog=true
+SELFTEST restored renderer: forward_plus
+CHoMU Ultra: PC Cinematic written to project settings. Scene: WorldEnvironment updated, sun tuned, post on (Ctrl+Z to undo). Renderer changed to forward_plus: restart the editor (Project > Reload Current Project) to see it.
+CHoMU Ultra: Mobile Ultra written to project settings. Scene: WorldEnvironment updated, sun tuned, post on (Ctrl+Z to undo). Renderer changed to mobile: restart the editor (Project > Reload Current Project) to see it.
+CHoMU Ultra: previous project settings restored. Scene changes: use Ctrl+Z.
+(editor also printed expected 'SDFGI/SSIL/... only available on Forward+' warnings while writing PC Cinematic values under the Mobile renderer)
+
+NOT verified: GPU shader compilation, visuals, performance. Test on device.

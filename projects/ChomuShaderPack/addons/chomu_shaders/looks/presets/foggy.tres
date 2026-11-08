@@ -1,0 +1,29 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Texture2D" path="res://addons/chomu_shaders/assets/hdri/misty_pines_1k.hdr" id="1_1j3t8"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_gnji0"]
+panorama = ExtResource("1_1j3t8")
+energy_multiplier = 0.9
+
+[sub_resource type="Sky" id="Sky_wex7w"]
+sky_material = SubResource("PanoramaSkyMaterial_gnji0")
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_wex7w")
+ambient_light_source = 3
+ambient_light_energy = 1.1
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.1
+ssao_enabled = true
+glow_enabled = true
+glow_bloom = 0.08
+fog_enabled = true
+fog_light_color = Color(0.72, 0.76, 0.8, 1)
+fog_density = 0.028
+fog_sky_affect = 0.8
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.02
+volumetric_fog_albedo = Color(0.85, 0.88, 0.9, 1)

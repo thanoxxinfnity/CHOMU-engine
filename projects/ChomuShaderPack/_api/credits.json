@@ -1,0 +1,180 @@
+[
+ [
+  "HDRI",
+  "clear_day",
+  "kloofendal_48d_partly_cloudy_puresky",
+  "Kloofendal 48d Partly Cloudy (Pure Sky)",
+  {
+   "Greg Zaal": "Original",
+   "Jarod Guest": "Sky edits"
+  }
+ ],
+ [
+  "HDRI",
+  "sunset",
+  "venice_sunset",
+  "Venice Sunset",
+  {
+   "Greg Zaal": "All"
+  }
+ ],
+ [
+  "HDRI",
+  "overcast",
+  "overcast_soil_puresky",
+  "Overcast Soil (Pure Sky)",
+  {
+   "Jarod Guest": "Sky Edits",
+   "Sergej Majboroda": "Original"
+  }
+ ],
+ [
+  "HDRI",
+  "night",
+  "moonlit_golf",
+  "Moonlit Golf",
+  {
+   "Greg Zaal": "All"
+  }
+ ],
+ [
+  "HDRI",
+  "foggy",
+  "misty_pines",
+  "Misty Pines",
+  {
+   "Greg Zaal": "All"
+  }
+ ],
+ [
+  "HDRI",
+  "urban",
+  "wide_street_01",
+  "Wide Street 01",
+  {
+   "Sergej Majboroda": "All"
+  }
+ ],
+ [
+  "HDRI",
+  "city_night",
+  "shanghai_bund",
+  "Shanghai Bund",
+  {
+   "Greg Zaal": "All"
+  }
+ ],
+ [
+  "Texture",
+  "road",
+  "asphalt_02",
+  "Asphalt 02",
+  {
+   "Rob Tuytel": "All"
+  }
+ ],
+ [
+  "Texture",
+  "wet_asphalt",
+  "asphalt_04",
+  "Asphalt 04",
+  {
+   "Jenelle van Heerden": "Processing",
+   "Sergej Majboroda": "Photography"
+  }
+ ],
+ [
+  "Texture",
+  "concrete",
+  "concrete_floor_worn_001",
+  "Concrete Floor Worn 001",
+  {
+   "Dimitrios Savva": "Photography",
+   "Rico Cilliers": "Processing"
+  }
+ ],
+ [
+  "Texture",
+  "brick",
+  "red_brick_03",
+  "Red Brick 03",
+  {
+   "Rob Tuytel": "All"
+  }
+ ],
+ [
+  "Texture",
+  "sidewalk",
+  "pavement_02",
+  "Pavement 02",
+  {
+   "Dario Barresi": "Processing",
+   "Charlotte Baglioni": "Photography"
+  }
+ ],
+ [
+  "Texture",
+  "metal",
+  "metal_plate",
+  "Metal Plate",
+  {
+   "Rob Tuytel": "All"
+  }
+ ],
+ [
+  "Texture",
+  "grass",
+  "leafy_grass",
+  "Leafy Grass",
+  {
+   "Charlotte Baglioni": "All"
+  }
+ ],
+ [
+  "Texture",
+  "wood",
+  "weathered_brown_planks",
+  "Weathered Brown Planks",
+  {
+   "Dimitrios Savva": "Photography",
+   "Rico Cilliers": "Processing"
+  }
+ ],
+ [
+  "Texture",
+  "plaster",
+  "beige_wall_001",
+  "Beige Wall 001",
+  {
+   "Dimitrios Savva": "Photography",
+   "Rico Cilliers": "Processing"
+  }
+ ],
+ [
+  "Model",
+  "prop",
+  "street_lamp_01",
+  "Street Lamp 01",
+  {
+   "Josh Dean": "All"
+  }
+ ],
+ [
+  "Model",
+  "prop",
+  "concrete_road_barrier",
+  "Concrete Road Barrier",
+  {
+   "Amal Kumar": "All"
+  }
+ ],
+ [
+  "Model",
+  "prop",
+  "fire_hydrant",
+  "Fire Hydrant",
+  {
+   "Gon\u00e7alo Fel\u00edcio": "All"
+  }
+ ]
+]

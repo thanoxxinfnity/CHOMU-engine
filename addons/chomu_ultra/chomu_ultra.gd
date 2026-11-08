@@ -121,7 +121,7 @@ static func _set_safe(obj: Object, prop: String, value: Variant, report: Diction
 		obj.set(prop, value)
 		report.applied.append("%s.%s" % [tag, prop])
 	else:
-		report.skipped.append("%s.%s (not in this engine version)" % [tag, prop])
+		report.skipped.append("%s.%s (not in this Godot version)" % [tag, prop])
 
 static func _apply_render_server(r: Dictionary, renderer: String, report: Dictionary) -> void:
 	if r.is_empty():

@@ -1,0 +1,20 @@
+[gd_resource type="Environment" format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_73uv6"]
+sky_top_color = Color(0.3, 0.2, 0.55, 1)
+sky_horizon_color = Color(1, 0.55, 0.4, 1)
+ground_bottom_color = Color(0.15, 0.1, 0.15, 1)
+ground_horizon_color = Color(0.6, 0.4, 0.4, 1)
+
+[sub_resource type="Sky" id="Sky_yoov4"]
+sky_material = SubResource("ProceduralSkyMaterial_73uv6")
+radiance_size = 1
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_yoov4")
+ambient_light_source = 3
+ambient_light_energy = 0.8
+reflected_light_source = 2
+fog_enabled = true
+fog_light_color = Color(0.8, 0.5, 0.5, 1)

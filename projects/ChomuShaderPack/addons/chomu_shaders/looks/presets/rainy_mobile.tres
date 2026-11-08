@@ -1,0 +1,25 @@
+[gd_resource type="Environment" format=3]
+
+[ext_resource type="Texture2D" path="res://addons/chomu_shaders/assets/hdri/overcast_soil_puresky_1k.hdr" id="1_d680f"]
+
+[sub_resource type="PanoramaSkyMaterial" id="PanoramaSkyMaterial_wakhk"]
+panorama = ExtResource("1_d680f")
+energy_multiplier = 0.8
+
+[sub_resource type="Sky" id="Sky_ptm3e"]
+sky_material = SubResource("PanoramaSkyMaterial_wakhk")
+radiance_size = 1
+
+[resource]
+background_mode = 2
+sky = SubResource("Sky_ptm3e")
+ambient_light_source = 3
+reflected_light_source = 2
+tonemap_mode = 4
+tonemap_exposure = 1.05
+glow_enabled = true
+glow_intensity = 0.25
+fog_enabled = true
+fog_light_color = Color(0.6, 0.64, 0.7, 1)
+fog_density = 0.012
+fog_sky_affect = 0.5
