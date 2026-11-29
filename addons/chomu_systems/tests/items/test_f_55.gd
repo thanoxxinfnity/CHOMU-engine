@@ -2,81 +2,93 @@ extends RefCounted
 const Impl := preload("res://addons/chomu_systems/physics/bone_chain.gd")
 
 func run(t: Node) -> void:
-	t.check("F-55 pick_mode tier 0", Impl.pick_mode(0) == "bone_chain", "tier 0 -> bone_chain")
-	t.check("F-55 pick_mode tier 1", Impl.pick_mode(1) == "bone_chain", "tier 1 -> bone_chain")
-	t.check("F-55 pick_mode tier 2", Impl.pick_mode(2) == "soft_body", "tier 2 -> soft_body")
-	t.check("F-55 pick_mode tier 3", Impl.pick_mode(3) == "soft_body", "tier 3 -> soft_body")
-	
+	t.check("F-55 tier selection", Impl.pick_mode(-1) == "bone_chain" and Impl.pick_mode(0) == "bone_chain" and Impl.pick_mode(1) == "bone_chain" and Impl.pick_mode(2) == "soft_body" and Impl.pick_mode(4) == "soft_body", "T0/T1 fallback; T2+ soft body selection")
 	var chain = Impl.new()
 	t.add_child(chain)
-	
 	var joints: Array[Node3D] = []
 	for i in range(5):
-		var joint = Node3D.new()
-		joint.name = "joint_%d" % i
-		t.add_child(joint)
-		joint.position = Vector3(0, 5.0 - i, 0)
+		var joint: Node3D = Node3D.new()
+		if i == 0:
+			t.add_child(joint)
+			joint.position = Vector3(0.0, 5.0, 0.0)
+		else:
+			joints[i - 1].add_child(joint)
+			joint.position = Vector3.RIGHT
 		joints.append(joint)
-	
 	chain.set_joints(joints)
-	chain.gravity = Vector3(0, -9.81, 0)
-	chain.damping = 0.02
+	t.check("F-55 initial public positions", chain.get_joint_count() == 5 and chain.get_joint_positions().size() == 5, "safe before first physics tick")
 	chain.stiffness = 0.0
-	chain.constraint_iterations = 10
-	chain.anchor_root = true
-	
 	await t.physics_frames(120)
-	
-	var positions = chain.get_joint_positions()
-	var lengths_ok = true
-	for i in range(1, positions.size()):
-		var len = (positions[i] - positions[i - 1]).length()
-		var error = abs(len - 1.0) / 1.0
-		if error > 0.02:
-			lengths_ok = false
-			break
-	t.check("F-55 segment lengths within 2%", lengths_ok, "all segments ~1.0 unit after fall")
-	
-	t.check("F-55 root anchored", positions[0].distance_to(Vector3(0, 5.0, 0)) < 0.01, "root at (0,5,0)")
-	
+	var positions: Array[Vector3] = chain.get_joint_positions()
+	t.check("F-55 gravity drives visible joints", joints[4].global_position.y < 3.0 and joints[4].global_position.distance_to(positions[4]) < 0.0001, "horizontal chain falls and drives Node3D transforms")
+	t.check("F-55 root anchored", positions[0].distance_to(Vector3(0.0, 5.0, 0.0)) < 0.0001, "root stays fixed")
+	var max_error: float = _length_error(positions)
+	t.check("F-55 segment lengths within 2%", max_error < 0.02, "maximum relative error: %f" % max_error)
 	chain.stiffness = 1.0
-	chain.gravity = Vector3.ZERO
-	await t.physics_frames(30)
-	
-	positions = chain.get_joint_positions()
-	var rest_ok = true
-	for i in range(positions.size()):
-		var expected = Vector3(0, 5.0 - i, 0)
-		if positions[i].distance_to(expected) > 0.05:
-			rest_ok = false
-			break
-	t.check("F-55 stiffness 1 returns to rest", rest_ok, "joints back at rest positions")
-	
-	chain.stiffness = 0.0
-	chain.gravity = Vector3.ZERO
-	
-	var collider_center = Node3D.new()
-	collider_center.name = "collider"
-	t.add_child(collider_center)
-	collider_center.position = Vector3(0, 3.5, 0)
-	chain.add_collider(collider_center, 1.5)
-	
-	for i in range(1, 4):
-		chain._curr_positions[i] = Vector3(0, 3.5, 0)
-		chain._prev_positions[i] = Vector3(0, 3.5, 0)
-	
-	await t.physics_frames(10)
-	
-	positions = chain.get_joint_positions()
-	var collider_ok = true
-	for i in range(1, 4):
-		var dist = positions[i].distance_to(Vector3(0, 3.5, 0))
-		if dist < 1.49:
-			collider_ok = false
-			break
-	t.check("F-55 sphere collider pushes joints out", collider_ok, "joints outside radius 1.5")
-	
-	chain.queue_free()
-	for j in joints:
-		j.queue_free()
-	collider_center.queue_free()
+	await t.physics_frames(5)
+	var rest_ok: bool = true
+	for i in range(5):
+		rest_ok = rest_ok and joints[i].global_position.distance_to(Vector3(float(i), 5.0, 0.0)) < 0.001
+	t.check("F-55 stiffness one restores rest", rest_ok, "returns from fallen pose despite gravity")
+	joints[0].position += Vector3(2.0, 1.0, 0.0)
+	joints[0].rotation.z = PI * 0.5
+	await t.physics_frames(5)
+	rest_ok = joints[0].global_position.distance_to(Vector3(2.0, 6.0, 0.0)) < 0.001
+	for i in range(1, 5):
+		rest_ok = rest_ok and joints[i].global_position.distance_to(Vector3(2.0, 6.0 + float(i), 0.0)) < 0.001
+	t.check("F-55 parent relative rest and moving anchor", rest_ok, "translated root and rotated parent carry the rest pose")
+	var sphere: Node3D = Node3D.new()
+	t.add_child(sphere)
+	sphere.global_position = joints[2].global_position
+	chain.add_collider(sphere, 0.4)
+	await t.physics_frames(5)
+	var outside: bool = true
+	for i in range(1, 5):
+		outside = outside and joints[i].global_position.distance_to(sphere.global_position) >= 0.3999
+	t.check("F-55 sphere excludes coincident joints", outside, "sphere starts exactly at a rest joint")
+	chain.remove_collider(sphere)
+	chain.add_collider(sphere, 0.4)
+	chain.clear_colliders()
+	await t.physics_frames(5)
+	t.check("F-55 collider removal restores rest", joints[2].global_position.distance_to(sphere.global_position) < 0.001, "removed colliders stop projecting joints")
+	chain.free()
+	joints[0].free()
+	sphere.free()
+
+	var skeleton: Skeleton3D = Skeleton3D.new()
+	t.add_child(skeleton)
+	skeleton.position = Vector3(8.0, 3.0, -2.0)
+	skeleton.rotation.y = PI * 0.5
+	var bone_names: Array[String] = []
+	for i in range(5):
+		var bone_name: String = "strand_%d" % i
+		bone_names.append(bone_name)
+		skeleton.add_bone(bone_name)
+		if i > 0:
+			skeleton.set_bone_parent(i, i - 1)
+			var rest: Transform3D = Transform3D(Basis.IDENTITY, Vector3.RIGHT)
+			skeleton.set_bone_rest(i, rest)
+			skeleton.set_bone_pose_position(i, Vector3.RIGHT)
+	var bone_chain = Impl.new()
+	t.add_child(bone_chain)
+	bone_chain.stiffness = 0.0
+	bone_chain.set_skeleton(skeleton, bone_names)
+	var initial_tip: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(4).origin
+	await t.physics_frames(90)
+	positions = bone_chain.get_joint_positions()
+	var actual_tip: Vector3 = skeleton.global_transform * skeleton.get_bone_global_pose(4).origin
+	var skeleton_ok: bool = actual_tip.y < initial_tip.y - 1.0 and actual_tip.distance_to(positions[4]) < 0.001
+	skeleton_ok = skeleton_ok and positions[0].distance_to(skeleton.global_position) < 0.001 and _length_error(positions) < 0.02
+	bone_chain.stiffness = 1.0
+	await t.physics_frames(5)
+	actual_tip = skeleton.global_transform * skeleton.get_bone_global_pose(4).origin
+	skeleton_ok = skeleton_ok and actual_tip.distance_to(initial_tip) < 0.001
+	t.check("F-55 skeleton world space simulation and rest", skeleton_ok, "fall/lengths: %s; restored tip error: %f" % [str(skeleton_ok), actual_tip.distance_to(initial_tip)])
+	bone_chain.free()
+	skeleton.free()
+
+func _length_error(positions: Array[Vector3]) -> float:
+	var max_error: float = 0.0
+	for i in range(1, positions.size()):
+		max_error = maxf(max_error, absf(positions[i].distance_to(positions[i - 1]) - 1.0))
+	return max_error

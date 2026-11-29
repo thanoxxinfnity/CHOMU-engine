@@ -2,88 +2,62 @@ extends RefCounted
 const Impl := preload("res://addons/chomu_systems/tools/texture_budget.gd")
 
 func run(t: Node) -> void:
-	# Test 1: SSIM of identical images is 1.0
-	var img1: Image = Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	img1.fill(Color(0.5, 0.5, 0.5, 1.0))
-	var ssim_identical: float = Impl.ssim(img1, img1)
-	t.check("F-29 SSIM identical images = 1.0", ssim_identical == 1.0, "SSIM of identical images should be 1.0, got %s" % ssim_identical)
-	
-	# Test 2: Noise image loses more SSIM from degrade than smooth gradient
-	var noise_img: Image = Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	var gradient_img: Image = Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	
-	for y in range(64):
-		for x in range(64):
-			noise_img.set_pixel(x, y, Color(randf(), randf(), randf(), 1.0))
-			gradient_img.set_pixel(x, y, Color(float(x) / 64.0, float(y) / 64.0, 0.5, 1.0))
-	
-	var noise_degraded: Image = Impl.degrade(noise_img, 1)
-	var gradient_degraded: Image = Impl.degrade(gradient_img, 1)
-	
-	var ssim_noise: float = Impl.ssim(noise_img, noise_degraded)
-	var ssim_gradient: float = Impl.ssim(gradient_img, gradient_degraded)
-	
-	t.check("F-29 Noise loses more SSIM than gradient", ssim_noise < ssim_gradient, 
-		"Noise SSIM: %s, Gradient SSIM: %s" % [ssim_noise, ssim_gradient])
-	
-	# Test 3: Optimize fits the budget
+	var noise: Image = Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	var gradient: Image = Image.create(32, 32, false, Image.FORMAT_RGBA8)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 29
+	for y in range(32):
+		for x in range(32):
+			var value: float = rng.randf()
+			noise.set_pixel(x, y, Color(value, value, value))
+			value = float(x + y) / 62.0
+			gradient.set_pixel(x, y, Color(value, value, value))
+	t.check("F-29 identical detailed image", is_equal_approx(Impl.ssim(noise, noise), 1.0), "Identical noise has SSIM 1")
+
+	var black: Image = Image.create(9, 9, false, Image.FORMAT_RGBA8)
+	black.fill(Color.BLACK)
+	var white: Image = black.duplicate()
+	white.fill(Color.WHITE)
+	var expected: float = 0.0001 / 1.0001
+	t.check("F-29 normalized SSIM constants", absf(Impl.ssim(black, white) - expected) < 0.000001, "Black/white SSIM follows standard C1 = 0.01^2")
+	var edge: Image = black.duplicate()
+	edge.set_pixel(8, 8, Color.WHITE)
+	var tiny: Image = Image.create(1, 1, false, Image.FORMAT_RGBA8)
+	tiny.fill(Color.WHITE)
+	var tiny_black: Image = tiny.duplicate()
+	tiny_black.fill(Color.BLACK)
+	t.check("F-29 edge and tiny windows", Impl.ssim(black, edge) < 0.99 and Impl.ssim(tiny_black, tiny) < 0.001, "Partial windows include trailing pixels and 1x1 images")
+
+	var noise_score: float = Impl.ssim(noise, Impl.degrade(noise, 1))
+	var smooth_score: float = Impl.ssim(gradient, Impl.degrade(gradient, 1))
+	t.check("F-29 noise loses more structure", noise_score < smooth_score and noise_score < 0.8 and smooth_score > 0.95, "Noise %.4f; gradient %.4f" % [noise_score, smooth_score])
+	var copy: Image = Impl.degrade(noise, 0)
+	var copied_pixels: bool = copy.get_data() == noise.get_data()
+	copy.fill(Color.RED)
+	var reduced: Image = Impl.degrade(noise, 1)
+	t.check("F-29 degradation copies and restores dimensions", copied_pixels and copy != noise and noise.get_pixel(0, 0) != Color.RED and reduced.get_size() == noise.get_size() and reduced.get_data() != noise.get_data(), "Source remains intact; reduced image retains original dimensions")
+	var saturated: Image = Impl.degrade(gradient, 1000)
+	t.check("F-29 extreme levels saturate at one pixel", saturated.get_size() == gradient.get_size() and saturated.get_pixel(0, 0) == saturated.get_pixel(31, 31) and Impl.degrade(gradient, -1).get_data() == gradient.get_data(), "Large levels cannot overflow shifts; negative levels copy")
+
 	var textures: Array = [
-		{id = "tex1", image = gradient_img, importance = 1.0},
-		{id = "tex2", image = noise_img, importance = 1.0}
+		{"id": "noise", "image": noise, "importance": 1.0},
+		{"id": "smooth", "image": gradient, "importance": 0.5},
 	]
-	
-	# Calculate total bytes at level 0
-	var total_bytes: int = 64 * 64 * 4 + 64 * 64 * 4  # 32768 bytes
-	var budget: int = 16384  # Half the total
-	
-	var result: Dictionary = Impl.optimize(textures, budget)
-	
-	# Verify budget is met
-	var final_bytes: int = 0
-	for tex in textures:
-		var id: String = tex.id
-		var level: int = result.get(id, 0)
-		var w: int = tex.image.get_width()
-		var h: int = tex.image.get_height()
-		var bytes: int = (w * h * 4) >> (level * 2)
-		final_bytes += bytes
-	
-	t.check("F-29 Optimize fits budget", final_bytes <= budget, 
-		"Final bytes: %s, Budget: %s" % [final_bytes, budget])
-	
-	# Test 4: Smooth/low-importance texture degraded first
-	# Create textures with different importances
-	var smooth_tex: Image = Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	var complex_tex: Image = Image.create(64, 64, false, Image.FORMAT_RGBA8)
-	
-	for y in range(64):
-		for x in range(64):
-			smooth_tex.set_pixel(x, y, Color(0.5, 0.5, 0.5, 1.0))
-			complex_tex.set_pixel(x, y, Color(randf(), randf(), randf(), 1.0))
-	
-	var textures2: Array = [
-		{id = "smooth", image = smooth_tex, importance = 0.5},
-		{id = "complex", image = complex_tex, importance = 1.0}
-	]
-	
-	# Set budget to force one texture to degrade
-	var budget2: int = 64 * 64 * 4  # Only enough for one full texture
-	var result2: Dictionary = Impl.optimize(textures2, budget2)
-	
-	# The smooth texture should have higher level (more degraded)
-	t.check("F-29 Smooth texture degraded first", result2.get("smooth", 0) > result2.get("complex", 0),
-		"Smooth level: %s, Complex level: %s" % [result2.get("smooth", 0), result2.get("complex", 0)])
-	
-	# Test 5: Degrade with level 0 returns copy
-	var degraded_copy: Image = Impl.degrade(img1, 0)
-	t.check("F-29 Degrade level 0 returns copy", degraded_copy.get_width() == img1.get_width() and degraded_copy.get_height() == img1.get_height(),
-		"Degrade level 0 should return same size image")
-	
-	# Test 6: Empty textures array returns empty dictionary
-	var empty_result: Dictionary = Impl.optimize([], 1000)
-	t.check("F-29 Empty textures returns empty dict", empty_result.is_empty(), "Empty textures should return empty result")
-	
-	# Test 7: SSIM with different sized images returns 0
-	var small_img: Image = Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	var ssim_diff_size: float = Impl.ssim(img1, small_img)
-	t.check("F-29 SSIM different sizes returns 0", ssim_diff_size == 0.0, "SSIM of different sized images should be 0")
+	# Two 4096-byte textures; one step saves 3072 bytes, satisfying this budget.
+	var first: Dictionary = Impl.optimize(textures, 5120)
+	t.check("F-29 smooth low importance degrades first", first["smooth"] == 1 and first["noise"] == 0, "One greedy step selects the smooth texture")
+	var allocation: Dictionary = Impl.optimize(textures, 640)
+	var final_bytes: float = 0.0
+	for texture: Dictionary in textures:
+		var img: Image = texture["image"]
+		var level: int = allocation[texture["id"]]
+		final_bytes += float(img.get_width() * img.get_height() * 4) / pow(4.0, float(level))
+	t.check("F-29 allocation fits tight budget", allocation.size() == 2 and final_bytes <= 640.0, "RGBA8 estimated bytes: %.1f" % final_bytes)
+	var weighted: Dictionary = Impl.optimize([
+		{"id": "valuable", "image": noise, "importance": 10.0},
+		{"id": "cheap", "image": noise, "importance": 0.1},
+	], 5120)
+	t.check("F-29 importance affects equal content", weighted["cheap"] == 1 and weighted["valuable"] == 0, "Equal images favor lower importance")
+	var unchanged: Dictionary = Impl.optimize(textures, 8192)
+	var impossible: Dictionary = Impl.optimize(textures, 0)
+	t.check("F-29 budget boundaries terminate", unchanged["smooth"] == 0 and unchanged["noise"] == 0 and impossible["smooth"] == 5 and impossible["noise"] == 5 and Impl.optimize([], 0).is_empty() and Impl.ssim(black, noise) == 0.0, "Full budget keeps originals; impossible budget stops at 1x1; empty and mismatched inputs handled")

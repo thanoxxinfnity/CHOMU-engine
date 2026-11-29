@@ -3,108 +3,59 @@ extends RefCounted
 const Impl := preload("res://addons/chomu_systems/ai/semantic_volumes.gd")
 
 func run(t: Node) -> void:
-	var sv := Impl.new()
-	t.add_child(sv)
-	
-	# Test 1: Add two rooms with different tags
-	var room1_aabb := AABB(Vector3(-10, 0, -10), Vector3(20, 5, 20))
-	var room2_aabb := AABB(Vector3(20, 0, -10), Vector3(20, 5, 20))
-	sv.add_volume("room", room1_aabb, "room_a")
-	sv.add_volume("room", room2_aabb, "room_b")
-	
-	# Test 2: tags_at inside room_a
-	var tags_inside := sv.tags_at(Vector3(-5, 2, -5))
-	t.check("F-26 tags_at inside room_a", tags_inside.has("room"), "Position inside room_a should have 'room' tag")
-	
-	# Test 3: tags_at inside room_b
-	tags_inside = sv.tags_at(Vector3(25, 2, -5))
-	t.check("F-26 tags_at inside room_b", tags_inside.has("room"), "Position inside room_b should have 'room' tag")
-	
-	# Test 4: tags_at outside both rooms
-	var tags_outside := sv.tags_at(Vector3(100, 2, 100))
-	t.check("F-26 tags_at outside rooms", not tags_outside.has("room"), "Position outside rooms should not have 'room' tag")
-	
-	# Test 5: nearest returns closer room
-	var nearest_info := sv.nearest("room", Vector3(-8, 2, -8))
-	t.check("F-26 nearest room_a", nearest_info["name"] == "room_a", "Nearest room to (-8,2,-8) should be room_a")
-	t.check("F-26 nearest distance", nearest_info["distance"] > 0.0, "Distance should be positive")
-	
-	# Test 6: nearest returns room_b when closer
-	nearest_info = sv.nearest("room", Vector3(28, 2, -8))
-	t.check("F-26 nearest room_b", nearest_info["name"] == "room_b", "Nearest room to (28,2,-8) should be room_b")
-	
-	# Test 7: auto_tag_hiding_spots - wall between threat and candidate yields hiding_spot
-	# Create a wall (StaticBody3D with box collision) at x=0 between threat (-10,0,0) and candidate (5,0,0)
+	var volumes := Impl.new()
+	t.add_child(volumes)
+	volumes.add_volume("room", AABB(Vector3(-10, 0, -10), Vector3(20, 5, 20)), "room_a")
+	volumes.add_volume("room", AABB(Vector3(20, 0, -10), Vector3(20, 5, 20)), "room_b")
+	t.check("F-26 two manual rooms", volumes.tags_at(Vector3(-5, 2, -5)).has("room") and volumes.tags_at(Vector3(25, 2, -5)).has("room"), "Both room interiors have the room tag")
+	t.check("F-26 outside rooms", volumes.tags_at(Vector3(100, 2, 100)).is_empty(), "Outside all AABBs has no tags")
+
+	var near_a: Dictionary = volumes.nearest("room", Vector3(0, 2.5, 3))
+	var near_b: Dictionary = volumes.nearest("room", Vector3(30, 2.5, 4))
+	t.check("F-26 nearest centers and distances", near_a.get("name") == "room_a" and near_a.get("center") == Vector3(0, 2.5, 0) and is_equal_approx(near_a.get("distance", -1.0), 3.0) and near_b.get("name") == "room_b" and near_b.get("center") == Vector3(30, 2.5, 0) and is_equal_approx(near_b.get("distance", -1.0), 4.0), "Nearest uses distance to the matching volume center")
+	t.check("F-26 missing tag", volumes.nearest("missing", Vector3.ZERO).is_empty(), "No matching volume returns an empty dictionary")
+
 	var wall := StaticBody3D.new()
-	var wall_shape := CollisionShape3D.new()
-	var box_shape := BoxShape3D.new()
-	box_shape.size = Vector3(1, 3, 3)
-	wall_shape.shape = box_shape
-	wall.add_child(wall_shape)
+	var collision := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(1, 3, 3)
+	collision.shape = box
+	wall.add_child(collision)
 	t.add_child(wall)
-	wall.position = Vector3(0, 1.5, 0)  # Use local position since parent t is at origin
-	# Wait for physics to add the static body
-	await t.physics_frames(1)
-	
-	var space_state = t.get_world_3d().direct_space_state
-	var candidates := PackedVector3Array([Vector3(5, 1, 0)])  # Behind wall from threat
-	var threats := PackedVector3Array([Vector3(-10, 1, 0)])    # In front of wall
-	
-	sv.auto_tag_hiding_spots(candidates, threats, space_state)
-	
-	var hide_tags := sv.tags_at(Vector3(5, 1, 0))
-	t.check("F-26 auto_tag hiding_spot behind wall", hide_tags.has("hiding_spot"), "Candidate behind wall should be tagged hiding_spot")
-	
-	# Clean up wall
-	wall.queue_free()
-	await t.physics_frames(1)
-	
-	# Test 8: auto_tag_hiding_spots - open candidate is not tagged
-	var sv2 := Impl.new()
-	t.add_child(sv2)
-	var space_state2 = t.get_world_3d().direct_space_state
-	
-	var open_candidates := PackedVector3Array([Vector3(5, 1, 0)])
-	var open_threats := PackedVector3Array([Vector3(-10, 1, 0)])
-	
-	sv2.auto_tag_hiding_spots(open_candidates, open_threats, space_state2)
-	
-	var open_tags := sv2.tags_at(Vector3(5, 1, 0))
-	t.check("F-26 auto_tag open candidate not tagged", not open_tags.has("hiding_spot") and not open_tags.has("cover"), "Open candidate with no occlusion should not be tagged")
-	
-	# Test 9: auto_tag_hiding_spots - cover when occluded from half threats
-	var sv3 := Impl.new()
-	t.add_child(sv3)
-	
-	# Two threats, one occluded by wall, one not
-	var wall2 := StaticBody3D.new()
-	var wall_shape2 := CollisionShape3D.new()
-	var box_shape2 := BoxShape3D.new()
-	box_shape2.size = Vector3(1, 3, 3)
-	wall_shape2.shape = box_shape2
-	wall2.add_child(wall_shape2)
-	t.add_child(wall2)
-	wall2.position = Vector3(0, 1.5, 0)  # Use local position since parent t is at origin
-	# Wait for physics to add the static body
-	await t.physics_frames(1)
-	
-	var space_state3 = t.get_world_3d().direct_space_state
-	var cover_candidates := PackedVector3Array([Vector3(5, 1, 0)])
-	var cover_threats := PackedVector3Array([Vector3(-10, 1, 0), Vector3(10, 1, 0)])  # One behind wall, one in front
-	
-	sv3.auto_tag_hiding_spots(cover_candidates, cover_threats, space_state3)
-	
-	var cover_tags := sv3.tags_at(Vector3(5, 1, 0))
-	t.check("F-26 auto_tag cover half occluded", cover_tags.has("cover"), "Candidate occluded from half threats should be tagged cover")
-	t.check("F-26 auto_tag not hiding_spot when half", not cover_tags.has("hiding_spot"), "Candidate occluded from half should not be hiding_spot")
-	
-	wall2.queue_free()
-	await t.physics_frames(1)
-	
-	# Test 10: nearest returns empty dict for non-existent tag
-	var empty_nearest := sv.nearest("nonexistent", Vector3(0, 0, 0))
-	t.check("F-26 nearest empty for missing tag", empty_nearest.is_empty(), "Nearest for missing tag should return empty dict")
-	
-	sv.queue_free()
-	sv2.queue_free()
-	sv3.queue_free()
+	wall.global_position = Vector3(0, 1.5, 0)
+	await t.physics_frames(2)
+	var space: PhysicsDirectSpaceState3D = t.get_world_3d().direct_space_state
+	var hidden_point := Vector3(5, 1, 0)
+	var open_point := Vector3(5, 1, 10)
+	var blocked_threat := Vector3(-5, 1, 0)
+	var visible_threat := Vector3(10, 1, 0)
+	volumes.auto_tag_hiding_spots(PackedVector3Array([hidden_point, open_point]), PackedVector3Array([blocked_threat]), space)
+	var hidden_tags: Array[String] = volumes.tags_at(hidden_point)
+	t.check("F-26 wall occludes candidate", hidden_tags.has("hiding_spot") and hidden_tags.has("cover"), "Hidden from every threat also meets the cover threshold")
+	t.check("F-26 automatic AABB extent", volumes.tags_at(hidden_point + Vector3(0.2, 0, 0)).has("hiding_spot") and not volumes.tags_at(hidden_point + Vector3(0.3, 0, 0)).has("hiding_spot"), "Automatic volume is a small box centered on the candidate")
+	var open_tags: Array[String] = volumes.tags_at(open_point)
+	t.check("F-26 open candidate", not open_tags.has("hiding_spot") and not open_tags.has("cover"), "Ray around the wall leaves the candidate untagged")
+
+	var partial := Impl.new()
+	t.add_child(partial)
+	partial.auto_tag_hiding_spots(PackedVector3Array([hidden_point]), PackedVector3Array([blocked_threat, visible_threat]), space)
+	var partial_tags: Array[String] = partial.tags_at(hidden_point)
+	t.check("F-26 half occluded", partial_tags.has("cover") and not partial_tags.has("hiding_spot"), "One of two blocked rays gives cover only")
+
+	var odd := Impl.new()
+	t.add_child(odd)
+	odd.auto_tag_hiding_spots(PackedVector3Array([hidden_point]), PackedVector3Array([blocked_threat, visible_threat, Vector3(10, 2, 0)]), space)
+	var minority_tags: Array[String] = odd.tags_at(hidden_point)
+	odd.auto_tag_hiding_spots(PackedVector3Array([hidden_point]), PackedVector3Array([blocked_threat, Vector3(-5, 2, 0), visible_threat]), space)
+	var majority_tags: Array[String] = odd.tags_at(hidden_point)
+	t.check("F-26 odd threat threshold", not minority_tags.has("cover") and majority_tags.has("cover") and not majority_tags.has("hiding_spot"), "One of three is insufficient; two of three gives cover")
+
+	var empty := Impl.new()
+	t.add_child(empty)
+	empty.auto_tag_hiding_spots(PackedVector3Array([hidden_point]), PackedVector3Array(), space)
+	t.check("F-26 no threats", empty.tags_at(hidden_point).is_empty(), "Empty threat list produces no automatic tags")
+	empty.free()
+	odd.free()
+	partial.free()
+	volumes.free()
+	wall.free()

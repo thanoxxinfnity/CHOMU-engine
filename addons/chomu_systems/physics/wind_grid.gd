@@ -1,144 +1,102 @@
 extends RefCounted
 class_name ChomuWindGrid
 
-## F-57 Wind and Buoyancy (Part 1)
-## A CPU-based 3D wind grid that provides spatially interpolated wind velocities.
-## Uses time-sliced updates to distribute the cost of noise generation.
-
+## CPU wind and analytic water approximation (F-57 Partial; no GPU field or FFT).
+## Samples outside the grid clamp to its edge. Impulses are sampled separately.
 var _size: int
 var _cell_size: float
 var _origin: Vector3
-var _grid: Array[Vector3]
-var _impulses: Array[Dictionary] # {pos: Vector3, vel: Vector3, radius: float, life: float}
-
+var _grid: Array[Vector3] = []
+var _impulses: Array[Dictionary] = []
 var _noise := FastNoiseLite.new()
 var _time := 0.0
 var _current_slice := 0
-
 var _base_wind := Vector3(2.0, 0.0, 0.5)
 
 func _init(p_size: int = 16, p_cell: float = 2.0, p_origin: Vector3 = Vector3.ZERO) -> void:
-	_size = p_size
-	_cell_size = p_cell
+	_size = maxi(p_size, 1)
+	_cell_size = maxf(p_cell, 0.001)
 	_origin = p_origin
-	_grid.resize(_size * _size * _size)
 	_noise.seed = randi()
 	_noise.frequency = 0.1
+	_grid.resize(_size * _size * _size)
+	for z in range(_size):
+		_update_slice(z)
 
 func _get_index(x: int, y: int, z: int) -> int:
 	return x + y * _size + z * _size * _size
 
+func _update_slice(z: int) -> void:
+	for y in range(_size):
+		for x in range(_size):
+			var p := _origin + Vector3(x, y, z) * _cell_size
+			p += Vector3(_time, 0.0, _time * 0.7)
+			# Central differences of a scalar potential N: curl(Vector3(N, N, N)).
+			var dx := _noise.get_noise_3dv(p + Vector3.RIGHT) - _noise.get_noise_3dv(p - Vector3.RIGHT)
+			var dy := _noise.get_noise_3dv(p + Vector3.UP) - _noise.get_noise_3dv(p - Vector3.UP)
+			var dz := _noise.get_noise_3dv(p + Vector3.BACK) - _noise.get_noise_3dv(p - Vector3.BACK)
+			_grid[_get_index(x, y, z)] = _base_wind + Vector3(dy - dz, dz - dx, dx - dy) * 2.0
+
+## Advances time and refreshes exactly one z-slice, wrapping after _size calls.
 func step(dt: float) -> void:
-	_time += dt
-	
-	# Time-sliced update: update one Z-slice per call to spread CPU load
-	for x in range(_size):
-		for y in range(_size):
-			var idx := _get_index(x, y, _current_slice)
-			var world_pos := _origin + Vector3(x * _cell_size, y * _cell_size, _current_slice * _cell_size)
-			
-			# Base wind + curl-like noise gusts
-			var noise_val := _noise.get_noise_3d(world_pos.x + _time, world_pos.y, world_pos.z + _time)
-			var gust := Vector3(
-				_noise.get_noise_3d(world_pos.y, world_pos.z, world_pos.x + _time),
-				_noise.get_noise_3d(world_pos.z, world_pos.x, world_pos.y + _time),
-				_noise.get_noise_3d(world_pos.x, world_pos.y, world_pos.z + _time)
-			)
-			_grid[idx] = _base_wind + (gust * noise_val * 2.0)
-	
+	var elapsed := maxf(dt, 0.0)
+	_time += elapsed
+	_update_slice(_current_slice)
 	_current_slice = (_current_slice + 1) % _size
-	
-	# Process impulses
-	var i := 0
-	while i < _impulses.size():
-		var imp := _impulses[i]
-		imp.life -= dt
-		if imp.life <= 0:
+	for i in range(_impulses.size() - 1, -1, -1):
+		var impulse: Dictionary = _impulses[i]
+		impulse["life"] = maxf(float(impulse["life"]) - elapsed, 0.0)
+		if float(impulse["life"]) <= 0.0:
 			_impulses.remove_at(i)
-		else:
-			i += 1
 
 func sample(pos: Vector3) -> Vector3:
 	var local := (pos - _origin) / _cell_size
-	var fx := local.x
-	var fy := local.y
-	var fz := local.z
-	
-	var ix := int(floor(fx))
-	var iy := int(floor(fy))
-	var iz := int(floor(fz))
-	
-	# Clamp to grid boundaries
-	var x0 := clamp(ix, 0, _size - 1)
-	var y0 := clamp(iy, 0, _size - 1)
-	var z0 := clamp(iz, 0, _size - 1)
-	var x1 := clamp(x0 + 1, 0, _size - 1)
-	var y1 := clamp(y0 + 1, 0, _size - 1)
-	var z1 := clamp(z0 + 1, 0, _size - 1)
-	
-	var tx = fx - floor(fx)
-	var ty = fy - floor(fy)
-	var tz = fz - floor(fz)
-	
-	# Trilinear interpolation
-	var c000 := _grid[_get_index(x0, y0, z0)]
-	var c100 := _grid[_get_index(x1, y0, z0)]
-	var c010 := _grid[_get_index(x0, y1, z0)]
-	var c110 := _grid[_get_index(x1, y1, z0)]
-	var c001 := _grid[_get_index(x0, y0, z1)]
-	var c101 := _grid[_get_index(x1, y0, z1)]
-	var c011 := _grid[_get_index(x0, y1, z1)]
-	var c111 := _grid[_get_index(x1, y1, z1)]
-	
-	var lerp_x00 := c000.lerp(c100, tx)
-	var lerp_x10 := c010.lerp(c110, tx)
-	var lerp_x01 := c001.lerp(c101, tx)
-	var lerp_x11 := c011.lerp(c111, tx)
-	
-	var lerp_y0 := lerp_x00.lerp(lerp_x10, ty)
-	var lerp_y1 := lerp_x01.lerp(lerp_x11, ty)
-	
-	var final_wind := lerp_y0.lerp(lerp_y1, tz)
-	
-	# Add active impulses
-	for imp in _impulses:
-		var dist := pos.distance_to(imp.pos)
-		if dist < imp.radius:
-			var strength = 1.0 - (dist / imp.radius)
-			final_wind += imp.vel * strength * (imp.life / 2.0)
-			
-	return final_wind
+	local = local.clamp(Vector3.ZERO, Vector3.ONE * float(_size - 1))
+	var x0 := int(floor(local.x))
+	var y0 := int(floor(local.y))
+	var z0 := int(floor(local.z))
+	var x1 := mini(x0 + 1, _size - 1)
+	var y1 := mini(y0 + 1, _size - 1)
+	var z1 := mini(z0 + 1, _size - 1)
+	var tx := local.x - float(x0)
+	var ty := local.y - float(y0)
+	var tz := local.z - float(z0)
+	var a := _grid[_get_index(x0, y0, z0)].lerp(_grid[_get_index(x1, y0, z0)], tx)
+	var b := _grid[_get_index(x0, y1, z0)].lerp(_grid[_get_index(x1, y1, z0)], tx)
+	var c := _grid[_get_index(x0, y0, z1)].lerp(_grid[_get_index(x1, y0, z1)], tx)
+	var d := _grid[_get_index(x0, y1, z1)].lerp(_grid[_get_index(x1, y1, z1)], tx)
+	var wind := a.lerp(b, ty).lerp(c.lerp(d, ty), tz)
+	for impulse in _impulses:
+		var center: Vector3 = impulse["pos"]
+		var radius: float = impulse["radius"]
+		var velocity: Vector3 = impulse["vel"]
+		var falloff := maxf(1.0 - pos.distance_to(center) / radius, 0.0)
+		wind += velocity * falloff * float(impulse["life"]) / float(impulse["duration"])
+	return wind
 
+## Linear spatial falloff and linear temporal decay; invalid extents are ignored.
 func add_impulse(pos: Vector3, vel: Vector3, radius: float, duration: float = 2.0) -> void:
-	_impulses.append({
-		"pos": pos,
-		"vel": vel,
-		"radius": radius,
-		"life": duration
-	})
+	if radius <= 0.0 or duration <= 0.0:
+		return
+	_impulses.append({"pos": pos, "vel": vel, "radius": radius, "life": duration, "duration": duration})
+
+## Displacement from the rest position (x, 0, z), using deep-water dispersion.
+## Each wave contains dir: Vector2, amp, wavelength, and optional steepness.
+static func gerstner(x: float, z: float, t: float, waves: Array) -> Vector3:
+	var displacement := Vector3.ZERO
+	for wave: Dictionary in waves:
+		var wavelength: float = wave.get("wavelength", 0.0)
+		if wavelength <= 0.0:
+			continue
+		var direction: Vector2 = wave.get("dir", Vector2.RIGHT)
+		direction = direction.normalized()
+		var amplitude: float = wave.get("amp", 0.0)
+		var steepness: float = wave.get("steepness", 0.0)
+		var k := TAU / wavelength
+		var phase := k * direction.dot(Vector2(x, z)) - sqrt(9.81 * k) * t
+		var horizontal := steepness * amplitude * cos(phase)
+		displacement += Vector3(direction.x * horizontal, amplitude * sin(phase), direction.y * horizontal)
+	return displacement
 
 static func gerstner_height(x: float, z: float, t: float, waves: Array) -> float:
-	var h := 0.0
-	for w in waves:
-		var dir := Vector2(w.dir.x, w.dir.y).normalized()
-		var k = TAU / w.wavelength
-		var c := sqrt(9.81 / k)
-		var phase = k * (dir.dot(Vector2(x, z)) - c * t)
-		h += w.amp * sin(phase)
-	return h
-
-static func gerstner(x: float, z: float, t: float, waves: Array) -> Vector3:
-	var pos := Vector3(x, 0, z)
-	for w in waves:
-		var dir := Vector2(w.dir.x, w.dir.y).normalized()
-		var k = TAU / w.wavelength
-		var c := sqrt(9.81 / k)
-		var phase = k * (dir.dot(Vector2(x, z)) - c * t)
-		
-		var steepness = w.steepness
-		var a = w.amp
-		
-		pos.x += steepness * a * dir.x * cos(phase)
-		pos.y += a * sin(phase)
-		pos.z += steepness * a * dir.y * cos(phase)
-	return pos
+	return gerstner(x, z, t, waves).y

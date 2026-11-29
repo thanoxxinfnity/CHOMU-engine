@@ -1,6 +1,9 @@
 extends Node3D
 class_name ChomuSemanticVolumes
 
+## World-space semantic AABBs. Automatic tags use supplied candidate points
+## and physics occlusion only; candidate generation from a navmesh is not provided.
+
 ## Internal volume entry
 class VolumeEntry:
 	var tag: String
@@ -55,12 +58,12 @@ func nearest(tag: String, pos: Vector3) -> Dictionary:
 ## Automatically tag hiding spots and cover from candidate points.
 ## A candidate is a hiding_spot if it is occluded from ALL threats.
 ## A candidate is cover if it is occluded from at least HALF the threats.
+## Fully occluded candidates receive both tags. Calls append to existing volumes.
 ## Each tagged point gets a small AABB (size 0.5x0.5x0.5) centered on the point.
 func auto_tag_hiding_spots(candidates: PackedVector3Array, threats: PackedVector3Array, space: PhysicsDirectSpaceState3D) -> void:
-	if threats.size() == 0:
+	if threats.is_empty() or space == null:
 		return
 	
-	var half_threats: int = (threats.size() + 1) / 2  # ceil division
 	var small_size := Vector3(0.5, 0.5, 0.5)
 	
 	for candidate in candidates:
@@ -76,11 +79,8 @@ func auto_tag_hiding_spots(candidates: PackedVector3Array, threats: PackedVector
 				# Ray hit something before reaching candidate -> occluded
 				occluded_count += 1
 		
+		var aabb := AABB(candidate - small_size * 0.5, small_size)
 		if occluded_count == threats.size():
-			# Hidden from all threats
-			var aabb := AABB(candidate - small_size * 0.5, small_size)
 			add_volume("hiding_spot", aabb, "auto_hiding_spot")
-		elif occluded_count >= half_threats:
-			# Hidden from at least half
-			var aabb := AABB(candidate - small_size * 0.5, small_size)
+		if occluded_count * 2 >= threats.size():
 			add_volume("cover", aabb, "auto_cover")

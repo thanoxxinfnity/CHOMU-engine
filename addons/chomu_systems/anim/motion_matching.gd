@@ -1,255 +1,162 @@
 extends RefCounted
 class_name ChomuMotionMatching
+## Feature-vector motion matching and analytic IK; no ozz/ACL integration.
+## Features may encode poses, velocities and trajectory samples in a fixed order.
 
-## Internal clip storage
-var _clips: Dictionary = {}  # name -> Array[Dictionary] (each frame: {features: PackedFloat32Array})
+var _clips: Dictionary = {}
 var _clip_names: Array[String] = []
 var _frame_counts: Array[int] = []
-
-## Normalization stats
-var _feature_mean: PackedFloat32Array = PackedFloat32Array()
-var _feature_std: PackedFloat32Array = PackedFloat32Array()
+var _feature_mean := PackedFloat32Array()
+var _feature_std := PackedFloat32Array()
 var _normalized: bool = false
-
-## Transition bias
+var _feature_count: int = 0
 var _transition_cost: float = 0.1
 var _current_clip_idx: int = -1
 var _current_frame_idx: int = -1
 
-func _init() -> void:
-	_clips = {}
-	_clip_names = []
-	_frame_counts = []
-	_feature_mean = PackedFloat32Array()
-	_feature_std = PackedFloat32Array()
-	_normalized = false
-	_transition_cost = 0.1
-	_current_clip_idx = -1
-	_current_frame_idx = -1
+## Amount subtracted from distances in the current clip. Costs can be negative.
+var transition_cost: float:
+	get:
+		return _transition_cost
+	set(value):
+		set_transition_cost(value)
 
-## Add a clip with frames containing feature vectors.
-## Each frame dict must have a "features" key with PackedFloat32Array.
-func add_clip(name: String, frames: Array[Dictionary]) -> void:
-	if name in _clips:
-		push_error("Clip '%s' already exists" % name)
+## Copy a nonempty clip. All clips must use the same nonempty feature layout.
+## Accepts ordinary Arrays as well as Array[Dictionary]. Invalid clips are rejected.
+func add_clip(name: String, frames: Array) -> void:
+	if _clips.has(name) or frames.is_empty():
+		push_error("Motion matching requires a unique clip with nonempty frames.")
 		return
-	if frames.is_empty():
-		push_error("Clip '%s' has no frames" % name)
-		return
-	
-	var feature_size: int = -1
+	var dimension: int = _feature_count
 	for frame in frames:
-		if not frame.has("features"):
-			push_error("Frame missing 'features' key in clip '%s'" % name)
+		if not frame is Dictionary or not frame.get("features") is PackedFloat32Array:
+			push_error("Motion matching frames require PackedFloat32Array features.")
 			return
-		var feats: PackedFloat32Array = frame.features
-		if feature_size == -1:
-			feature_size = feats.size()
-		elif feats.size() != feature_size:
-			push_error("Inconsistent feature size in clip '%s'" % name)
+		var features: PackedFloat32Array = frame["features"]
+		if dimension == 0:
+			dimension = features.size()
+		if dimension == 0 or features.size() != dimension or not _finite_features(features):
+			push_error("Motion matching features must be finite and have a fixed nonzero length.")
 			return
-	
 	_clips[name] = frames.duplicate(true)
 	_clip_names.append(name)
 	_frame_counts.append(frames.size())
+	_feature_count = dimension
 	_normalized = false
 
-## Compute per-dimension mean and std across all frames in all clips.
+## Population mean/std across every frame. Constant dimensions use std = 1.
+## Query also calls this lazily after adding a clip.
 func normalize() -> void:
+	if _feature_count == 0:
+		return
 	var total_frames: int = 0
 	for count in _frame_counts:
 		total_frames += count
-	
-	if total_frames == 0:
-		return
-	
-	var feature_size: int = -1
-	for name in _clip_names:
-		var frames: Array = _clips[name]
-		if frames.size() > 0:
-			feature_size = frames[0].features.size()
-			break
-	
-	if feature_size <= 0:
-		return
-	
-	var sum: PackedFloat32Array = PackedFloat32Array()
-	sum.resize(feature_size)
-	sum.fill(0.0)
-	
-	# First pass: mean
-	for name in _clip_names:
-		var frames: Array = _clips[name]
-		for frame in frames:
-			var feats: PackedFloat32Array = frame.features
-			for i in range(feature_size):
-				sum[i] += feats[i]
-	
-	_feature_mean.resize(feature_size)
-	for i in range(feature_size):
-		_feature_mean[i] = sum[i] / total_frames
-	
-	# Second pass: variance
-	var var_sum: PackedFloat32Array = PackedFloat32Array()
-	var_sum.resize(feature_size)
-	var_sum.fill(0.0)
-	
-	for name in _clip_names:
-		var frames: Array = _clips[name]
-		for frame in frames:
-			var feats: PackedFloat32Array = frame.features
-			for i in range(feature_size):
-				var diff: float = feats[i] - _feature_mean[i]
-				var_sum[i] += diff * diff
-	
-	_feature_std.resize(feature_size)
-	for i in range(feature_size):
-		var variance: float = var_sum[i] / total_frames
-		_feature_std[i] = sqrt(max(variance, 1e-8))  # avoid div by zero
-	
+	_feature_mean.resize(_feature_count)
+	_feature_std.resize(_feature_count)
+	for dimension in range(_feature_count):
+		var total: float = 0.0
+		for clip_name in _clip_names:
+			for frame in _clips[clip_name]:
+				total += frame["features"][dimension]
+		var mean_value: float = total / float(total_frames)
+		var variance_sum: float = 0.0
+		for clip_name in _clip_names:
+			for frame in _clips[clip_name]:
+				var difference: float = frame["features"][dimension] - mean_value
+				variance_sum += difference * difference
+		_feature_mean[dimension] = mean_value
+		var deviation: float = sqrt(variance_sum / float(total_frames))
+		_feature_std[dimension] = deviation if deviation > 0.0 else 1.0
 	_normalized = true
 
-## Query nearest frame by weighted squared distance on normalized features.
-## If weights is empty, uniform weight (1.0) is used.
-## Returns {clip: String, frame: int, cost: float}.
-## Continuing the current clip gets a bias (transition_cost subtracted from cost).
+## Weighted squared Euclidean distance after normalization, minus continuation bias.
+## Empty weights mean uniform weights; otherwise supply one nonnegative weight per
+## dimension. Invalid/empty queries return {clip: "", frame: -1, cost: INF}.
+## Equal costs resolve by insertion order. A successful query updates current state.
 func query(features: PackedFloat32Array, weights: PackedFloat32Array = PackedFloat32Array()) -> Dictionary:
+	var missing: Dictionary = {"clip": "", "frame": -1, "cost": INF}
+	if _feature_count == 0 or features.size() != _feature_count or not _finite_features(features):
+		return missing
+	if not weights.is_empty():
+		if weights.size() != _feature_count or not _finite_features(weights):
+			return missing
+		for weight in weights:
+			if weight < 0.0:
+				return missing
 	if not _normalized:
-		push_error("Must call normalize() before query()")
-		return {"clip": "", "frame": -1, "cost": INF}
-	
-	if _clip_names.is_empty():
-		return {"clip": "", "frame": -1, "cost": INF}
-	
-	var feature_size: int = _feature_mean.size()
-	if features.size() != feature_size:
-		push_error("Query feature size %d != normalized size %d" % [features.size(), feature_size])
-		return {"clip": "", "frame": -1, "cost": INF}
-	
-	# Prepare weights
-	var w: PackedFloat32Array = weights
-	if w.is_empty():
-		w.resize(feature_size)
-		w.fill(1.0)
-	elif w.size() != feature_size:
-		push_error("Weights size %d != feature size %d" % [w.size(), feature_size])
-		return {"clip": "", "frame": -1, "cost": INF}
-	
-	# Normalize query features
-	var norm_query: PackedFloat32Array = PackedFloat32Array()
-	norm_query.resize(feature_size)
-	for i in range(feature_size):
-		norm_query[i] = (features[i] - _feature_mean[i]) / _feature_std[i]
-	
+		normalize()
 	var best_cost: float = INF
-	var best_clip_idx: int = -1
-	var best_frame_idx: int = -1
-	
+	var best_clip: int = -1
+	var best_frame: int = -1
 	for clip_idx in range(_clip_names.size()):
-		var name: String = _clip_names[clip_idx]
-		var frames: Array = _clips[name]
-		
+		var frames: Array = _clips[_clip_names[clip_idx]]
 		for frame_idx in range(frames.size()):
-			var frame_feats: PackedFloat32Array = frames[frame_idx].features
-			
-			# Compute weighted squared distance on normalized features
+			var stored: PackedFloat32Array = frames[frame_idx]["features"]
 			var cost: float = 0.0
-			for i in range(feature_size):
-				var diff: float = (frame_feats[i] - _feature_mean[i]) / _feature_std[i] - norm_query[i]
-				cost += w[i] * diff * diff
-			
-			# Apply transition bias if continuing current clip
+			for dimension in range(_feature_count):
+				# The means cancel when subtracting the two normalized vectors.
+				var difference: float = (float(stored[dimension]) - float(features[dimension])) / _feature_std[dimension]
+				var weight: float = 1.0 if weights.is_empty() else weights[dimension]
+				cost += weight * difference * difference
 			if clip_idx == _current_clip_idx:
 				cost -= _transition_cost
-			
 			if cost < best_cost:
 				best_cost = cost
-				best_clip_idx = clip_idx
-				best_frame_idx = frame_idx
-	
-	if best_clip_idx >= 0:
-		_current_clip_idx = best_clip_idx
-		_current_frame_idx = best_frame_idx
-		return {"clip": _clip_names[best_clip_idx], "frame": best_frame_idx, "cost": best_cost}
-	
-	return {"clip": "", "frame": -1, "cost": INF}
+				best_clip = clip_idx
+				best_frame = frame_idx
+	if best_clip < 0:
+		return missing
+	_current_clip_idx = best_clip
+	_current_frame_idx = best_frame
+	return {"clip": _clip_names[best_clip], "frame": best_frame, "cost": best_cost}
 
-## Set transition cost bias for continuing the same clip.
 func set_transition_cost(cost: float) -> void:
-	_transition_cost = max(0.0, cost)
+	if is_finite(cost):
+		_transition_cost = maxf(0.0, cost)
 
-## Get current clip index (for testing/debugging).
 func get_current_clip_idx() -> int:
 	return _current_clip_idx
 
-## Get current frame index (for testing/debugging).
 func get_current_frame_idx() -> int:
 	return _current_frame_idx
 
-## Analytic two-bone IK solver.
-## root, mid, end: current joint positions (world space)
-## target: desired end effector position
-## pole: pole vector position (defines bend plane)
-## Returns [new_mid, new_end] preserving bone lengths.
-## If target unreachable, fully extends toward target.
+static func _finite_features(features: PackedFloat32Array) -> bool:
+	for value in features:
+		if not is_finite(value):
+			return false
+	return true
+
+## Pole is a world-space point selecting the elbow side. Returns [mid, end].
+## Outer unreachable targets fully extend; targets inside |L1-L2| fold to the
+## nearest reachable radius. Collinear poles and zero-length bones are supported.
 static func two_bone_ik(root: Vector3, mid: Vector3, end: Vector3, target: Vector3, pole: Vector3) -> Array[Vector3]:
-	var bone1_len: float = root.distance_to(mid)
-	var bone2_len: float = mid.distance_to(end)
-	var total_len: float = bone1_len + bone2_len
-	
-	var to_target: Vector3 = target - root
-	var dist_to_target: float = to_target.length()
-	
-	# Target unreachable: fully extend toward target
-	if dist_to_target >= total_len - 1e-6:
-		var dir: Vector3 = to_target.normalized() if dist_to_target > 1e-6 else Vector3(0, 1, 0)
-		var new_mid: Vector3 = root + dir * bone1_len
-		var new_end: Vector3 = new_mid + dir * bone2_len
-		return [new_mid, new_end]
-	
-	# Target at root: arbitrary orientation using pole
-	if dist_to_target < 1e-6:
-		var dir: Vector3 = (pole - root).normalized()
-		if dir.length() < 1e-6:
-			dir = Vector3(0, 1, 0)
-		var new_mid: Vector3 = root + dir * bone1_len
-		var new_end: Vector3 = new_mid + dir * bone2_len
-		return [new_mid, new_end]
-	
-	# Clamp distance to valid range for law of cosines
-	var d: float = clamp(dist_to_target, abs(bone1_len - bone2_len), total_len)
-	
-	# Law of cosines: angle at root (theta1)
-	# cos(theta1) = (L1^2 + d^2 - L2^2) / (2 * L1 * d)
-	var cos_theta1: float = (bone1_len * bone1_len + d * d - bone2_len * bone2_len) / (2.0 * bone1_len * d)
-	cos_theta1 = clamp(cos_theta1, -1.0, 1.0)
-	var sin_theta1: float = sqrt(max(0.0, 1.0 - cos_theta1 * cos_theta1))
-	
-	# Build orthonormal basis in the pole plane
-	var forward: Vector3 = to_target.normalized()
-	var pole_dir: Vector3 = (pole - root).normalized()
-	
-	# Up vector = pole_dir projected perpendicular to forward
-	var up: Vector3 = (pole_dir - forward * forward.dot(pole_dir)).normalized()
-	if up.length() < 1e-6:
-		# Fallback: use cross product with a non-parallel axis
-		var fallback_axis: Vector3 = Vector3(0, 1, 0) if abs(forward.dot(Vector3(0, 1, 0))) < 0.9 else Vector3(1, 0, 0)
-		up = forward.cross(fallback_axis).normalized()
-	
-	# Compute new mid position in the pole plane
-	# M' = R + forward * (L1 * cos_theta1) + up * (L1 * sin_theta1)
-	var new_mid: Vector3 = root + forward * (bone1_len * cos_theta1) + up * (bone1_len * sin_theta1)
-	
-	# For reachable target, end should be exactly at target (bone2 length preserved by construction)
-	# But ensure exact bone2 length due to floating point
-	var to_target_from_mid: Vector3 = target - new_mid
-	var actual_bone2_len: float = to_target_from_mid.length()
-	var new_end: Vector3
-	if actual_bone2_len > 1e-6:
-		new_end = new_mid + to_target_from_mid * (bone2_len / actual_bone2_len)
-	else:
-		# Degenerate case: mid == target, extend along bone1 direction
-		var bone1_dir: Vector3 = (new_mid - root).normalized()
-		new_end = new_mid + bone1_dir * bone2_len
-	
-	return [new_mid, new_end]
+	var first_length: float = root.distance_to(mid)
+	var second_length: float = mid.distance_to(end)
+	var offset: Vector3 = target - root
+	var distance: float = offset.length()
+	var forward: Vector3 = offset / distance if distance > 0.0 else (end - root).normalized()
+	if forward.is_zero_approx():
+		forward = Vector3.RIGHT
+	if distance >= first_length + second_length:
+		return [root + forward * first_length, root + forward * (first_length + second_length)]
+	if first_length == 0.0:
+		return [root, root + forward * second_length]
+	if second_length == 0.0:
+		var straight_mid: Vector3 = root + forward * first_length
+		return [straight_mid, straight_mid]
+	var bend: Vector3 = pole - root
+	bend -= forward * bend.dot(forward)
+	if bend.is_zero_approx():
+		bend = mid - root
+		bend -= forward * bend.dot(forward)
+	if bend.is_zero_approx():
+		var axis: Vector3 = Vector3.UP if absf(forward.y) < 0.9 else Vector3.RIGHT
+		bend = axis - forward * axis.dot(forward)
+	bend = bend.normalized()
+	var reach: float = clampf(distance, absf(first_length - second_length), first_length + second_length)
+	if reach == 0.0:
+		return [root + bend * first_length, root]
+	var along: float = (first_length * first_length - second_length * second_length + reach * reach) / (2.0 * reach)
+	var height: float = sqrt(maxf(0.0, first_length * first_length - along * along))
+	return [root + forward * along + bend * height, root + forward * reach]
