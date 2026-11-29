@@ -31,13 +31,13 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 975 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 1053 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
 The GPU and engine-core items (bindless RHI, meshlets, virtual texturing, Wasm plugin isolation, CRDT collaboration, double-precision worlds, Tracy, HDR output) are **not feasible in a GDScript addon**. They need changes inside the engine or renderer. "Done (engine)" means Godot already provides the feature and the addon only switches it per tier. "Not built" means it could be done but is outside this addon's scope.
 
-Summary: Done: 27, Done (engine): 4, Not built: 10, Not feasible: 25, Partial: 16.
+Summary: Done: 31, Done (engine): 4, Not built: 3, Not feasible: 25, Partial: 19.
 
 | ID | Feature | Status | Notes |
 |---|---|---|---|
@@ -59,12 +59,12 @@ Summary: Done: 27, Done (engine): 4, Not built: 10, Not feasible: 25, Partial: 1
 | F-16 | Impostors / HLOD | Partial | Implements HLOD proxy merging and billboard switching with hysteresis; octahedral baking is omitted as per scope constraints. (`rendering/hlod.gd`, 9 headless checks in `tests/items/test_f_16.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by gemma-4-31b-it.) |
 | F-17 | Precision tiers (fp16) | Not feasible | Shader-compiler-level. |
 | F-18 | Shadow scheduler | Not feasible | Godot owns cascade scheduling (only atlas sizes are set per tier). |
-| F-19 | Generator plugin interface | Not built | Workflow/AI-tooling/netcode item, outside this addon's scope. |
-| F-20 | Provenance manifest | Not built | Workflow/AI-tooling/netcode item, outside this addon's scope. |
+| F-19 | Generator plugin interface | Done | Generator plugin interface fully implemented with deferred execution, CAS storage, deduplication, and proper error handling; tests verify real behavior including coroutine suspension and content-addressed storage. (`tools/generator_bus.gd`, 10 headless checks in `tests/items/test_f_19.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
+| F-20 | Provenance manifest | Done | Implements provenance manifest recording, reading, and a fail-closed ship gate with license allowlist and hash verification. (`tools/provenance.gd`, 10 headless checks in `tests/items/test_f_20.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-21 | Post-gen cook chain | Not built | Workflow/AI-tooling/netcode item, outside this addon's scope. |
 | F-22 | Material inference | Done | F-22 Material inference implemented and verified: height, normal, roughness inference plus StandardMaterial3D generation all pass headless tests. (`tools/material_infer.gd`, 18 headless checks in `tests/items/test_f_22.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by nemotron-3.5-super-vl-120b-a12b.) |
 | F-23 | Text-to-behavior | Done | Text-to-behavior schema validates and builds behavior trees from JSON with registered actions/conditions; all required tests pass. (`ai/behavior_schema.gd`, 7 headless checks in `tests/items/test_f_23.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
-| F-24 | ECS scene query console | Not built | Workflow/AI-tooling/netcode item, outside this addon's scope. |
+| F-24 | ECS scene query console | Partial | Implements a Flecs-like DSL for scene tree queries with class, group, property, metadata, name glob, and numeric comparisons; all tests pass. (`tools/scene_query.gd`, 10 headless checks in `tests/items/test_f_24.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-25 | Embedding search | Partial | Working embedding search with trigram hashing and graph-based ANN, but HNSW implementation incomplete (missing neighbor pruning and proper EF-bounded search). (`tools/embedding_search.gd`, 13 headless checks in `tests/items/test_f_25.gd`; written by laguna-xs-2.1, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-26 | Semantic volumes | Partial | Implements semantic volume tagging and occlusion-based auto-tagging for cover and hiding spots using candidate points. (`ai/semantic_volumes.gd`, 11 headless checks in `tests/items/test_f_26.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by gemma-4-31b-it.) |
 | F-27 | Agent-safe editor API | Not built | Workflow/AI-tooling/netcode item, outside this addon's scope. |
@@ -73,12 +73,12 @@ Summary: Done: 27, Done (engine): 4, Not built: 10, Not feasible: 25, Partial: 1
 | F-30 | Shader variant pruner | Partial | Traces used materials and shader parameter signatures during playtests, saves/loads/merges JSON traces, and reports unused material paths for manual export exclusion. (`tools/variant_tracer.gd`, 4 headless checks in `tests/items/test_f_30.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-31 | Perf regression bot | Partial | Implements a performance regression bot with fly-through sampling, baseline comparison, and markdown report generation. (`tools/perf_regression.gd`, 28 headless checks in `tests/items/test_f_31.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by gemma-4-31b-it.) |
 | F-32 | Attribute-driven replication | Done | Implements attribute-driven replication with priority, quantization, and hermite interpolation; all tests pass. (`net/replication_schema.gd`, 11 headless checks in `tests/items/test_f_32.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
-| F-33 | Dual-model netcode | Not built | Workflow/AI-tooling/netcode item, outside this addon's scope. |
+| F-33 | Dual-model netcode | Done | F-33 Dual-model netcode fully implemented with SnapshotClient and RollbackSession; all 10 tests pass covering interpolation, prediction, reconciliation, rollback, and history isolation. (`net/netcode_modes.gd`, 10 headless checks in `tests/items/test_f_33.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-34 | Transport abstraction | Done | Implemented a transport abstraction layer with a functional loopback pair for in-process network testing. (`net/transport.gd`, 15 headless checks in `tests/items/test_f_34.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by gemma-4-31b-it.) |
 | F-35 | Interest management | Done | F-35 interest management fully implemented with spatial hash grid, correct enter/leave events, and efficient cell scanning verified by tests. (`net/interest_grid.gd`, 6 headless checks in `tests/items/test_f_35.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-36 | Lag compensation | Done | Implements a ring-buffer based lag compensation system with sphere-based raycasting and linear interpolation for missing ticks. (`net/lag_compensation.gd`, 33 headless checks in `tests/items/test_f_36.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by gemma-4-31b-it.) |
 | F-37 | Network conditioner + desync forensics | Done | F-37 network conditioner with deterministic latency/jitter/loss/duplication and recursive state diff/dump fully implemented and tested. (`net/net_conditioner.gd`, 10 headless checks in `tests/items/test_f_37.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
-| F-38 | Multiplayer play mode | Not built | Out of scope. |
+| F-38 | Multiplayer play mode | Partial | In-process multiplayer simulation with loopback bot clients; lacks separate headless processes and per-client Tracy as noted in scope. (`net/play_mode.gd`, 10 headless checks in `tests/items/test_f_38.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-39 | Volumetric froxel fog | Done (engine) | Godot has volumetric fog; DeviceTier only turns it on/off per tier. |
 | F-40 | Shadow streaming / VSM | Not feasible | Renderer-level. |
 | F-41 | Light-as-gameplay | Partial | Implements round-robin light sampling at bone/marker points with CPU-based luminance estimation, simulating async GPU readback lag; exposure and visibility functions work as specified. (`ai/light_exposure.gd`, 5 headless checks in `tests/items/test_f_41.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
@@ -94,7 +94,7 @@ Summary: Done: 27, Done (engine): 4, Not built: 10, Not feasible: 25, Partial: 1
 | F-51 | ECS-native AI | Not feasible | Godot is node-based; there is no ECS to batch over. |
 | F-52 | Perception | Done | Hearing propagation along navigation graphs with distance-based attenuation, tested with U-corridor and straight-line scenarios. (`ai/hearing_propagation.gd`, 10 headless checks in `tests/items/test_f_52.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-53 | AI decision timeline | Done | F-53 AI decision timeline fully implemented with per-agent ring buffer, scrubbable replay, HFSM integration, JSON serialization, and UI scrubber; all tests pass. (`ai/decision_timeline.gd`, 7 headless checks in `tests/items/test_f_53.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
-| F-54 | Active ragdolls | Partial | PhysicalBoneSimulator3D + PD velocity steering toward a pose; not Jolt joint motors (not exposed). |
+| F-54 | Active ragdolls | Partial | Implements joint-motor pose tracking for rigid-body chains via Generic6DOFJoint3D angular motors; all tests pass demonstrating convergence, clamping, force limits, strength blending, and frame independence. (`physics/motor_ragdoll.gd`, 10 headless checks in `tests/items/test_f_54.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-55 | Cloth/hair tiers | Partial | F-55 ChomuBoneChain implements T0 verlet spring bone chain with distance constraints and sphere colliders; T2+ soft body/GPU hair is out of scope, hence Partial. (`physics/bone_chain.gd`, 8 headless checks in `tests/items/test_f_55.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by nemotron-3.5-super-vl-120b-a12b.) |
 | F-56 | Stress destruction | Partial | Implements local bond graph stress destruction and propagation; networked chunks not implemented. (`physics/bond_graph.gd`, 21 headless checks in `tests/items/test_f_56.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by gemma-4-31b-it.) |
 | F-57 | Wind and buoyancy | Partial | Implements CPU 3D wind grid with time-sliced updates, trilinear sampling, decaying impulses, and Gerstner wave displacement/height; lacks 64^3 GPU wind field and FFT ocean simulation. (`physics/wind_grid.gd`, 7 headless checks in `tests/items/test_f_57.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
@@ -113,14 +113,14 @@ Summary: Done: 27, Done (engine): 4, Not built: 10, Not feasible: 25, Partial: 1
 | F-70 | Golden images per tier | Partial | Implements golden image comparison with luminance-only FLIP approximation; capture untested in headless. (`debug/golden_image.gd`, 11 headless checks in `tests/items/test_f_70.gd`; written by laguna-xs-2.1, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-71 | World partition | Done | Grid cells, async ResourceLoader load/unload with hysteresis (`streaming/world_streamer.gd`). No per-cell LevelArena. |
 | F-72 | Large worlds (double precision) | Not feasible | Needs a `precision=double` engine build. |
-| F-73 | Terrain clipmaps + VT | Not built | Out of scope. |
+| F-73 | Terrain clipmaps + VT | Partial | CPU geometry clipmaps with heightfield collision implemented; virtual texturing omitted as specified. (`terrain/clipmap_terrain.gd`, 8 headless checks in `tests/items/test_f_73.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-74 | GPU particles | Done (engine) | Godot GPUParticles3D; nothing added. |
 | F-75 | Animation (motion matching, IK) | Partial | Motion matching search and analytic two-bone IK implemented; normalization, weighted queries, and transition bias work, but unreachable-target IK extension is incorrect. (`anim/motion_matching.gd`, 16 headless checks in `tests/items/test_f_75.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by nemotron-3.5-super-vl-120b-a12b.) |
 | F-76 | HDR output | Not feasible | Display-pipeline-level. |
 | F-77 | Neural materials | Not feasible | Needs Slang autodiff / compute in the renderer. |
 | F-78 | Live collaboration (CRDT) | Not feasible | Editor/networking-level. |
 | F-79 | Remote ECS inspector | Not feasible | No ECS (Godot's remote scene tree covers part of this). |
-| F-80 | Physics debugger | Not built | Out of scope. |
+| F-80 | Physics debugger | Done | Physics recorder with per-frame scrubbing, ring buffer, and timeline branching passes all tests. (`debug/physics_recorder.gd`, 10 headless checks in `tests/items/test_f_80.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-81 | HTN planner | Done | HTN planner with depth-first decomposition, time-sliced search, plan caching keyed by state hash and root, and proper backtracking with state isolation. (`ai/htn_planner.gd`, 9 headless checks in `tests/items/test_f_81.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-82 | Bitmask delta replication | Done | F-82 bitmask delta replication with quantized positions, smallest-three quaternions, and baseline ack tracking. (`net/delta_codec.gd`, 10 headless checks in `tests/items/test_f_82.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 
