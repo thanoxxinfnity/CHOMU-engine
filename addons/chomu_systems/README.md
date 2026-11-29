@@ -31,7 +31,7 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 1289 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 1358 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
@@ -172,13 +172,20 @@ Built by free models, each one headless-tested and reviewed before merge. Each r
 | S-41 | Animation Event Trigger System | `sheet/animation_event_trigger_system.gd` | 10 |
 | S-42 | Cross-Fade Transition Interpolation | `sheet/cross_fade_transition_interpolation.gd` | 8 |
 | S-43 | Dependency Graph Resolver | `sheet/dependency_graph_resolver.gd` | 6 |
+| S-45 | Multi-language / Localization Manager | `sheet/multi_language_localization_manager.gd` | 10 |
 | S-46 | Performance Telemetry Logger | `sheet/performance_telemetry_logger.gd` | 8 |
+| S-47 | Playtest analytics | `sheet/playtest_analytics.gd` | 10 |
 | S-48 | Raycast Character Step-Up Calculator | `sheet/raycast_character_step_up_calculator.gd` | 6 |
+| S-49 | Trigger Enter/Stay/Exit Event Dispatcher | `sheet/trigger_enter_stay_exit_event_dispatcher.gd` | 9 |
+| S-51 | Additive Animation Layers | `sheet/additive_animation_layers.gd` | 9 |
 | S-52 | Animation Masking | `sheet/animation_masking.gd` | 7 |
 | S-54 | Anti-Cheat Validation Checks | `sheet/anti_cheat_validation_checks.gd` | 19 |
 | S-55 | Asset Cooker & Dependency Tracker | `sheet/asset_cooker_dependency_tracker.gd` | 11 |
 | S-56 | Asset Handle / UUID Resolver | `sheet/asset_handle_uuid_resolver.gd` | 12 |
 | S-57 | Asset Metadata Validator | `sheet/asset_metadata_validator.gd` | 5 |
+| S-58 | Asset Thumbnail Generator | `sheet/asset_thumbnail_generator.gd` | 11 |
+| S-59 | Audio Occlusion & Obstruction | `sheet/audio_occlusion_obstruction.gd` | 10 |
+| S-60 | Audio occlusion | `sheet/audio_occlusion.gd` | 10 |
 | S-61 | Audio profiling | `sheet/audio_profiling.gd` | 18 |
 | S-62 | Auto-tagging assets | `sheet/auto_tagging_assets.gd` | 6 |
 | S-64 | Bullet Penetration Depth Tracker | `sheet/bullet_penetration_depth_tracker.gd` | 22 |
