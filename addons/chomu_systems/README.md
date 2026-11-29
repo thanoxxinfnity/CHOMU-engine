@@ -31,7 +31,7 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 1111 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 1181 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
@@ -138,14 +138,21 @@ Built by free models, each one headless-tested and reviewed before merge. Each r
 | S-05 | AI Blackboard Data Storage | `sheet/ai_blackboard_data_storage.gd` | 8 |
 | S-06 | Utility AI Scoring Engine | `sheet/utility_ai_scoring_engine.gd` | 14 |
 | S-07 | Boid Flocking & Steering Behavior | `sheet/boid_flocking_steering_behavior.gd` | 11 |
+| S-08 | Strategic Influence Map Grid | `sheet/strategic_influence_map_grid.gd` | 10 |
 | S-09 | Memory & Suspicion State Tracker | `sheet/memory_suspicion_state_tracker.gd` | 8 |
 | S-10 | Dynamic Patrol Route Generator | `sheet/dynamic_patrol_route_generator.gd` | 11 |
 | S-11 | Squad Formation Manager | `sheet/squad_formation_manager.gd` | 28 |
+| S-12 | Target Prioritization Matrix | `sheet/target_prioritization_matrix.gd` | 10 |
+| S-13 | Threat Assessment Grid | `sheet/threat_assessment_grid.gd` | 10 |
 | S-14 | Cover System for AI | `sheet/cover_system_for_ai.gd` | 5 |
 | S-15 | Grid-based navmesh / pathfinding (ghost chase) | `sheet/grid_based_navmesh_pathfinding.gd` | 19 |
+| S-16 | Object Pooling Factory Manager | `sheet/object_pooling_factory_manager.gd` | 10 |
 | S-17 | Sparse Set Data Structure | `sheet/sparse_set_data_structure.gd` | 27 |
 | S-18 | Generational handles | `sheet/generational_handles.gd` | 17 |
+| S-19 | Action-Based Input Mapping Table | `sheet/action_based_input_mapping_table.gd` | 10 |
+| S-20 | Chorded Shortcut Key Handler | `sheet/chorded_shortcut_key_handler.gd` | 10 |
 | S-21 | Macro Recorder & Playback Utility | `sheet/macro_recorder_playback_utility.gd` | 5 |
+| S-22 | Subtitle Timing Synchronization Parser | `sheet/subtitle_timing_synchronization_parser.gd` | 10 |
 | S-23 | Procedural Camera Shake | `sheet/procedural_camera_shake.gd` | 10 |
 | S-29 | Vehicle Tire Friction & Slip Model | `sheet/vehicle_tire_friction_slip_model.gd` | 25 |
 | S-32 | Audio Pitch & Volume Randomization | `sheet/audio_pitch_volume_randomization.gd` | 6 |
