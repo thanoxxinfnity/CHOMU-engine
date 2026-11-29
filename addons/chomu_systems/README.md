@@ -31,7 +31,7 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 1181 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 1210 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
@@ -154,6 +154,9 @@ Built by free models, each one headless-tested and reviewed before merge. Each r
 | S-21 | Macro Recorder & Playback Utility | `sheet/macro_recorder_playback_utility.gd` | 5 |
 | S-22 | Subtitle Timing Synchronization Parser | `sheet/subtitle_timing_synchronization_parser.gd` | 10 |
 | S-23 | Procedural Camera Shake | `sheet/procedural_camera_shake.gd` | 10 |
+| S-24 | Look-At & Damped Tracking Constraint | `sheet/look_at_damped_tracking_constraint.gd` | 9 |
+| S-25 | Camera Rail & Spline Path Follower | `sheet/camera_rail_spline_path_follower.gd` | 10 |
+| S-26 | Camera Collision Avoidance Raycaster | `sheet/camera_collision_avoidance_raycaster.gd` | 10 |
 | S-29 | Vehicle Tire Friction & Slip Model | `sheet/vehicle_tire_friction_slip_model.gd` | 25 |
 | S-32 | Audio Pitch & Volume Randomization | `sheet/audio_pitch_volume_randomization.gd` | 6 |
 | S-36 | Game State Machine | `sheet/game_state_machine.gd` | 13 |
