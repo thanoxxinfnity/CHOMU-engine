@@ -31,24 +31,24 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 1053 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 1089 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
 The GPU and engine-core items (bindless RHI, meshlets, virtual texturing, Wasm plugin isolation, CRDT collaboration, double-precision worlds, Tracy, HDR output) are **not feasible in a GDScript addon**. They need changes inside the engine or renderer. "Done (engine)" means Godot already provides the feature and the addon only switches it per tier. "Not built" means it could be done but is outside this addon's scope.
 
-Summary: Done: 31, Done (engine): 4, Not built: 3, Not feasible: 25, Partial: 19.
+Summary: Done: 32, Done (engine): 4, Not feasible: 25, Partial: 21.
 
 | ID | Feature | Status | Notes |
 |---|---|---|---|
 | F-1 | Capability probe + tier classifier | Done | ~2 s time-sliced CPU+frame-time benchmark, cores/RAM, small substring device DB, cached per device key (`core/device_tier.gd`). |
 | F-2 | Fallback graph | Done | Implemented a recursive fallback graph for feature resolution based on hardware capabilities with cycle detection and explanation support. (`core/fallback_graph.gd`, 23 headless checks in `tests/items/test_f_02.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by gemma-4-31b-it.) |
-| F-3 | Thermal governor | Partial | Thermal PID controller with anti-windup and hysteresis implemented; platform thermal APIs (AThermal/thermalState) not yet integrated. (`core/thermal_pid.gd`, 8 headless checks in `tests/items/test_f_03.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
+| F-3 | Thermal governor | Partial | Thermal PID controller with staged load shedding (DRS, effects, sim LOD) is fully implemented and tested; native Android/iOS thermal sensor integration remains pending. (`core/thermal_pid.gd`, 10 headless checks in `tests/items/test_f_03.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-4 | Power profiles | Done | Performance / Balanced / Saver (fps cap + DRS target); auto from the sysfs battery status. |
 | F-5 | GPU-timestamp DRS | Done | Blueprint formula (EWMA + k*sigma, sqrt mapping, clamp, hysteresis 0.03, max step 0.1). Uses the viewport's measured GPU/CPU render time when available, else frame delta. FSR1 upscale on Forward+. |
 | F-6 | Per-pass resolution | Not feasible | Godot does not expose per-pass render targets to GDScript. |
 | F-7 | Native-res UI | Done (engine) | Godot's `scaling_3d_scale` already leaves 2D/UI at native resolution; the addon relies on that. |
-| F-8 | Budgeted residency | Partial | Budgeted residency planner implemented; plans mip levels but cannot stream due to Godot 4.7 limitations. (`core/residency_budget.gd`, 5 headless checks in `tests/items/test_f_08.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
+| F-8 | Budgeted residency | Partial | Plans resident mip levels per budget; Godot 4.7 lacks streaming hooks so actual residency is not enforced. (`core/residency_budget.gd`, 10 headless checks in `tests/items/test_f_08.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-9 | Virtual texturing fallback | Not feasible | Renderer-level. |
 | F-10 | Memoryless attachments | Not feasible | RHI-level (Metal/Vulkan memory flags). |
 | F-11 | Zero-alloc frame CI gate | Not feasible | Needs an allocator hook in the engine. |
@@ -61,14 +61,14 @@ Summary: Done: 31, Done (engine): 4, Not built: 3, Not feasible: 25, Partial: 19
 | F-18 | Shadow scheduler | Not feasible | Godot owns cascade scheduling (only atlas sizes are set per tier). |
 | F-19 | Generator plugin interface | Done | Generator plugin interface fully implemented with deferred execution, CAS storage, deduplication, and proper error handling; tests verify real behavior including coroutine suspension and content-addressed storage. (`tools/generator_bus.gd`, 10 headless checks in `tests/items/test_f_19.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-20 | Provenance manifest | Done | Implements provenance manifest recording, reading, and a fail-closed ship gate with license allowlist and hash verification. (`tools/provenance.gd`, 10 headless checks in `tests/items/test_f_20.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
-| F-21 | Post-gen cook chain | Not built | Workflow/AI-tooling/netcode item, outside this addon's scope. |
+| F-21 | Post-gen cook chain | Partial | Implements a partial cook chain (cleanup, simplify/LOD, lightmap UV, collision, report) using Godot built-ins; xatlas, CoACD, KTX2 and cluster LOD are not available in GDScript. (`tools/cook_chain.gd`, 5 headless checks in `tests/items/test_f_21.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-22 | Material inference | Done | F-22 Material inference implemented and verified: height, normal, roughness inference plus StandardMaterial3D generation all pass headless tests. (`tools/material_infer.gd`, 18 headless checks in `tests/items/test_f_22.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by nemotron-3.5-super-vl-120b-a12b.) |
 | F-23 | Text-to-behavior | Done | Text-to-behavior schema validates and builds behavior trees from JSON with registered actions/conditions; all required tests pass. (`ai/behavior_schema.gd`, 7 headless checks in `tests/items/test_f_23.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-24 | ECS scene query console | Partial | Implements a Flecs-like DSL for scene tree queries with class, group, property, metadata, name glob, and numeric comparisons; all tests pass. (`tools/scene_query.gd`, 10 headless checks in `tests/items/test_f_24.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-25 | Embedding search | Partial | Working embedding search with trigram hashing and graph-based ANN, but HNSW implementation incomplete (missing neighbor pruning and proper EF-bounded search). (`tools/embedding_search.gd`, 13 headless checks in `tests/items/test_f_25.gd`; written by laguna-xs-2.1, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-26 | Semantic volumes | Partial | Implements semantic volume tagging and occlusion-based auto-tagging for cover and hiding spots using candidate points. (`ai/semantic_volumes.gd`, 11 headless checks in `tests/items/test_f_26.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by gemma-4-31b-it.) |
-| F-27 | Agent-safe editor API | Not built | Workflow/AI-tooling/netcode item, outside this addon's scope. |
-| F-28 | One-click LOD/cluster build | Not built | Workflow/AI-tooling/netcode item, outside this addon's scope. |
+| F-27 | Agent-safe editor API | Done | Implements a typed, undoable command bus with built-in set_property and rename_node commands, validated by comprehensive headless tests. (`tools/agent_command_bus.gd`, 10 headless checks in `tests/items/test_f_27.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
+| F-28 | One-click LOD/cluster build | Partial | Implements one-click LOD generation via ImporterMesh.generate_lods and median-split triangle clustering (SAH-lite); attribute-aware weights and full SAH cost evaluation are not included per spec. (`tools/lod_builder.gd`, 10 headless checks in `tests/items/test_f_28.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-29 | Texture budget optimizer | Partial | Implements SSIM-based texture budget optimization with degrade levels; ASTC block size selection not possible in GDScript so scope is Partial by design. (`tools/texture_budget.gd`, 7 headless checks in `tests/items/test_f_29.gd`; written by laguna-xs-2.1, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-30 | Shader variant pruner | Partial | Traces used materials and shader parameter signatures during playtests, saves/loads/merges JSON traces, and reports unused material paths for manual export exclusion. (`tools/variant_tracer.gd`, 4 headless checks in `tests/items/test_f_30.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-31 | Perf regression bot | Partial | Implements a performance regression bot with fly-through sampling, baseline comparison, and markdown report generation. (`tools/perf_regression.gd`, 28 headless checks in `tests/items/test_f_31.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by gemma-4-31b-it.) |
@@ -81,7 +81,7 @@ Summary: Done: 31, Done (engine): 4, Not built: 3, Not feasible: 25, Partial: 19
 | F-38 | Multiplayer play mode | Partial | In-process multiplayer simulation with loopback bot clients; lacks separate headless processes and per-client Tracy as noted in scope. (`net/play_mode.gd`, 10 headless checks in `tests/items/test_f_38.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-39 | Volumetric froxel fog | Done (engine) | Godot has volumetric fog; DeviceTier only turns it on/off per tier. |
 | F-40 | Shadow streaming / VSM | Not feasible | Renderer-level. |
-| F-41 | Light-as-gameplay | Partial | Implements round-robin light sampling at bone/marker points with CPU-based luminance estimation, simulating async GPU readback lag; exposure and visibility functions work as specified. (`ai/light_exposure.gd`, 5 headless checks in `tests/items/test_f_41.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
+| F-41 | Light-as-gameplay | Partial | Implements CPU light exposure sampling with one-frame delay and max-weighted average; GPU luminance readback not yet implemented. (`ai/light_exposure.gd`, 9 headless checks in `tests/items/test_f_41.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-42 | Flicker circuits | Done | Light flicker + procedural buzz share one seed (`atmosphere/flicker_circuit.gd`). |
 | F-43 | Fear exposure | Done | Asymmetric eye adaptation + `hold_darkness()` curve on CameraAttributesPractical. |
 | F-44 | Tension director | Done | Proximity, LOS, darkness, damage, time since scare; hysteretic Build-up/Peak/Relax. |

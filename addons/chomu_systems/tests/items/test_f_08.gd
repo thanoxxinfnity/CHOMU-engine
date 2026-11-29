@@ -3,49 +3,59 @@ extends RefCounted
 const Impl := preload("res://addons/chomu_systems/core/residency_budget.gd")
 
 func run(t: Node) -> void:
-	# Test 1: Big budget keeps everything at mip 0
-	var budget_big = Impl.new(1000000)
-	budget_big.add("tex1", 1024, 3, 1.0) # 1024 + 256 + 64 = 1344
-	budget_big.add("tex2", 1024, 3, 1.0) # 1344
-	var plan_big = budget_big.plan()
-	t.check("F-08 big budget mip0", plan_big["tex1"] == 0 and plan_big["tex2"] == 0, "Should stay at mip 0")
+	var roomy := Impl.new(2688)
+	roomy.add("near", 1024, 3, 1.0)
+	roomy.add("far", 1024, 3, 1.0)
+	var full: Dictionary = roomy.plan()
+	t.check("F-08 full resolution at exact budget", full == {"near": 0, "far": 0} and roomy.total_bytes(full) == 2688, "Each full chain costs 1024 + 256 + 64")
+	t.check("F-08 resident suffix accounting", roomy.total_bytes({"near": 1, "far": 2}) == 384, "320 bytes plus 64 bytes")
 
-	# Test 2: Tight budget drops mips from far/low-importance textures
-	var budget_tight = Impl.new(500) # Very tight
-	# tex_near: high priority
-	budget_tight.add("tex_near", 1024, 3, 1.0) 
-	budget_tight.update_view("tex_near", 1.0, 1.0) # prio = 1.0
-	# tex_far: low priority
-	budget_tight.add("tex_far", 1024, 3, 1.0)
-	budget_tight.update_view("tex_far", 1.0, 10.0) # prio = 0.1
-	
-	var plan_tight = budget_tight.plan()
-	t.check("F-08 tight budget priority", plan_tight["tex_far"] > plan_tight["tex_near"], "Far texture should be dropped more")
+	var priorities := Impl.new(10000)
+	priorities.add("sample", 1024, 3, 3.0)
+	priorities.update_view("sample", 2.0, 4.0)
+	var ordinary: float = priorities.priority("sample")
+	priorities.update_view("sample", 2.0, 0.0)
+	var at_zero: float = priorities.priority("sample")
+	priorities.update_view("sample", 2.0, -5.0)
+	t.check("F-08 priority formula and distance floor", is_equal_approx(ordinary, 1.5) and is_equal_approx(at_zero, 600.0) and is_equal_approx(priorities.priority("sample"), 600.0), "screen_size * importance / max(distance, 0.01)")
 
-	# Test 3: Total bytes within budget
-	var budget_limit = Impl.new(1000)
-	budget_limit.add("t1", 2048, 5, 1.0)
-	budget_limit.add("t2", 2048, 5, 1.0)
-	var plan_limit = budget_limit.plan()
-	var bytes = budget_limit.total_bytes(plan_limit)
-	t.check("F-08 within budget", bytes <= 1000, "Total bytes %d should be <= 1000" % bytes)
+	var moderate := Impl.new(1700)
+	moderate.add("near", 1024, 3, 1.0)
+	moderate.add("far", 1024, 3, 1.0)
+	moderate.update_view("far", 1.0, 10.0)
+	var first: Dictionary = moderate.plan()
+	t.check("F-08 far texture drops first", first == {"near": 0, "far": 1} and moderate.total_bytes(first) == 1664, "Stops immediately once the budget is met")
 
-	# Test 4: Raising importance protects texture
-	var budget_imp = Impl.new(500)
-	budget_imp.add("t_low", 1024, 3, 0.1)
-	budget_imp.add("t_high", 1024, 3, 10.0)
-	budget_imp.update_view("t_low", 1.0, 1.0)
-	budget_imp.update_view("t_high", 1.0, 1.0)
-	
-	var plan_imp = budget_imp.plan()
-	t.check("F-08 importance protection", plan_imp["t_high"] < plan_imp["t_low"], "High importance should have lower mip index (higher res)")
+	var tight := Impl.new(500)
+	tight.add("near", 1024, 3, 1.0)
+	tight.add("far", 1024, 3, 1.0)
+	tight.update_view("far", 1.0, 10.0)
+	var reduced: Dictionary = tight.plan()
+	t.check("F-08 exhaust lowest priority first", reduced == {"near": 1, "far": 2}, "Far reaches its coarsest mip before near drops")
+	t.check("F-08 feasible plan meets budget", tight.total_bytes(reduced) == 384 and tight.total_bytes(reduced) <= 500, "All remaining resident mips count toward the budget")
 
-	# Test 5: Screen size influence
-	var budget_screen = Impl.new(500)
-	budget_screen.add("t_small", 1024, 3, 1.0)
-	budget_screen.add("t_large", 1024, 3, 1.0)
-	budget_screen.update_view("t_small", 0.1, 1.0) # prio 0.1
-	budget_screen.update_view("t_large", 1.0, 1.0) # prio 1.0
-	
-	var plan_screen = budget_screen.plan()
-	t.check("F-08 screen size influence", plan_screen["t_small"] > plan_screen["t_large"], "Small screen size should drop mips first")
+	var importance := Impl.new(1700)
+	importance.add("changing", 1024, 3, 1.0)
+	importance.add("other", 1024, 3, 2.0)
+	var before: Dictionary = importance.plan()
+	importance.add("changing", 1024, 3, 4.0)
+	var after: Dictionary = importance.plan()
+	t.check("F-08 raising importance protects texture", before == {"changing": 1, "other": 0} and after == {"changing": 0, "other": 1}, "Replacing the same ID raises its importance without duplicating it")
+
+	var screen := Impl.new(1700)
+	screen.add("small", 1024, 3, 1.0)
+	screen.add("large", 1024, 3, 1.0)
+	screen.update_view("small", 0.1, 1.0)
+	var screen_plan: Dictionary = screen.plan()
+	t.check("F-08 small screen footprint drops first", screen_plan == {"small": 1, "large": 0}, "Screen size affects priority at equal distance and importance")
+
+	moderate.update_view("far", 20.0, 1.0)
+	var replanned: Dictionary = moderate.plan()
+	t.check("F-08 replanning restores finest starting levels", replanned == {"near": 1, "far": 0} and first == {"near": 0, "far": 1}, "View changes restore detail and previous returned plans stay independent")
+
+	var minimum := Impl.new(0)
+	var empty: Dictionary = minimum.plan()
+	minimum.add("single", 16, 1, 1.0)
+	minimum.add("chain", 1024, 3, 1.0)
+	var impossible: Dictionary = minimum.plan()
+	t.check("F-08 empty and infeasible budgets terminate", empty.is_empty() and minimum.total_bytes(empty) == 0 and impossible == {"single": 0, "chain": 2} and minimum.total_bytes(impossible) == 80, "An impossible budget retains the coarsest mip of each texture")
