@@ -31,13 +31,13 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 926 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 975 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
 The GPU and engine-core items (bindless RHI, meshlets, virtual texturing, Wasm plugin isolation, CRDT collaboration, double-precision worlds, Tracy, HDR output) are **not feasible in a GDScript addon**. They need changes inside the engine or renderer. "Done (engine)" means Godot already provides the feature and the addon only switches it per tier. "Not built" means it could be done but is outside this addon's scope.
 
-Summary: Done: 22, Done (engine): 4, Not built: 14, Not feasible: 25, Partial: 17.
+Summary: Done: 27, Done (engine): 4, Not built: 10, Not feasible: 25, Partial: 16.
 
 | ID | Feature | Status | Notes |
 |---|---|---|---|
@@ -87,12 +87,12 @@ Summary: Done: 22, Done (engine): 4, Not built: 14, Not feasible: 25, Partial: 1
 | F-44 | Tension director | Done | Proximity, LOS, darkness, damage, time since scare; hysteretic Build-up/Peak/Relax. |
 | F-45 | Procedural audio graph | Done | Procedural audio graph with heartbeat, granular, and filter sweep nodes driven by tension; offline rendering and real-time playback supported. (`atmosphere/proc_audio.gd`, 4 headless checks in `tests/items/test_f_45.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-46 | Stress post-FX | Done | Vignette, chromatic aberration, grain, desaturation, FOV breathing, photosensitivity-safe mode. |
-| F-47 | Diegetic physics scares | Not built | The director's `scare_window_opened` signal is the hook; the demo uses it to stutter lights. |
+| F-47 | Diegetic physics scares | Done | Deterministic, seeded physics scares with director integration and replay-safe event logging. (`atmosphere/physics_scares.gd`, 10 headless checks in `tests/items/test_f_47.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-48 | Biometric hooks | Done | F-48 Biometric hooks implemented with opt-in local-only providers, EMA smoothing, arousal calculation, and consent revocation; all tests pass. (`atmosphere/biometric_hooks.gd`, 7 headless checks in `tests/items/test_f_48.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-49 | HFSM + utility + BT hybrid | Done | `ai/hfsm.gd` + `ai/behavior_tree.gd` (utility selector). Behaviour data is code, not hot-reloadable files. |
 | F-50 | GOAP planner | Done | A* over a Dictionary world state (not a bitset), time-sliced `step(budget)`. |
 | F-51 | ECS-native AI | Not feasible | Godot is node-based; there is no ECS to batch over. |
-| F-52 | Perception | Partial | Sight cone + LOS + light check, hearing by distance with a ray-occlusion penalty, memory decay. Hearing does not propagate over the navmesh. |
+| F-52 | Perception | Done | Hearing propagation along navigation graphs with distance-based attenuation, tested with U-corridor and straight-line scenarios. (`ai/hearing_propagation.gd`, 10 headless checks in `tests/items/test_f_52.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-53 | AI decision timeline | Done | F-53 AI decision timeline fully implemented with per-agent ring buffer, scrubbable replay, HFSM integration, JSON serialization, and UI scrubber; all tests pass. (`ai/decision_timeline.gd`, 7 headless checks in `tests/items/test_f_53.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-54 | Active ragdolls | Partial | PhysicalBoneSimulator3D + PD velocity steering toward a pose; not Jolt joint motors (not exposed). |
 | F-55 | Cloth/hair tiers | Partial | F-55 ChomuBoneChain implements T0 verlet spring bone chain with distance constraints and sphere colliders; T2+ soft body/GPU hair is out of scope, hence Partial. (`physics/bone_chain.gd`, 8 headless checks in `tests/items/test_f_55.gd`; written by nemotron-3-ultra-550b-a55b, reviewed by nemotron-3.5-super-vl-120b-a12b.) |
@@ -103,7 +103,7 @@ Summary: Done: 22, Done (engine): 4, Not built: 14, Not feasible: 25, Partial: 1
 | F-60 | Incremental native builds | Not feasible | Build-system item, not an addon. |
 | F-61 | Two-tier plugin isolation (Wasm) | Not feasible | Wasm in-process sandboxing and child-process natives need engine support. |
 | F-62 | Capability manifest | Not feasible | Depends on F-61. |
-| F-63 | Transactional edits | Not built | Godot's UndoRedo exists; no plugin-sandbox layer. |
+| F-63 | Transactional edits | Done | Transactional edit system with full undo/redo, partial rollback on failure, and comprehensive test coverage. (`tools/transaction.gd`, 10 headless checks in `tests/items/test_f_63.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-64 | Watchdogs | Not feasible | Depends on F-61. |
 | F-65 | Diagnostics panel | Partial | Implements per-plugin diagnostics with CPU timing, restarts, error traps, and a UI panel; memory is global due to GDScript limitations. (`debug/diagnostics.gd`, 7 headless checks in `tests/items/test_f_65.gd`; written by gemma-4-31b-it, reviewed by nemotron-3-ultra-550b-a55b.) |
 | F-66 | ABI versioning | Not feasible | Native ABI item. |
@@ -121,8 +121,8 @@ Summary: Done: 22, Done (engine): 4, Not built: 14, Not feasible: 25, Partial: 1
 | F-78 | Live collaboration (CRDT) | Not feasible | Editor/networking-level. |
 | F-79 | Remote ECS inspector | Not feasible | No ECS (Godot's remote scene tree covers part of this). |
 | F-80 | Physics debugger | Not built | Out of scope. |
-| F-81 | HTN planner | Not built | GOAP only. |
-| F-82 | Bitmask delta replication | Not built | Netcode, out of scope. |
+| F-81 | HTN planner | Done | HTN planner with depth-first decomposition, time-sliced search, plan caching keyed by state hash and root, and proper backtracking with state isolation. (`ai/htn_planner.gd`, 9 headless checks in `tests/items/test_f_81.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
+| F-82 | Bitmask delta replication | Done | F-82 bitmask delta replication with quantized positions, smallest-three quaternions, and baseline ack tracking. (`net/delta_codec.gd`, 10 headless checks in `tests/items/test_f_82.gd`; written by gpt-6.1-sol, reviewed by nemotron-3-ultra-550b-a55b.) |
 
 <!-- SWARM-SHEET -->
 ## Extra systems from the full feature sheet (CHoMU Swarm)

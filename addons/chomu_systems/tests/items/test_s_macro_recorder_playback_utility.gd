@@ -20,8 +20,12 @@ func run(t: Node) -> void:
 	
 	macro.start_playback(1.0)
 	# Wait enough time for the events to trigger based on the recording gap
-	await t.physics_frames(10)
-	macro.update() 
+	# Wall-clock based playback: poll until the recorded gap has elapsed (headless frames can outrun real time)
+	var waited := 0
+	while played_events.size() < 2 and waited < 300:
+		await t.physics_frames(1)
+		macro.update()
+		waited += 1
 	
 	t.check("S-21 Playback sequence", played_events.size() >= 2, "Should have played back recorded events")
 	
