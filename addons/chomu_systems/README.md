@@ -31,7 +31,7 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 1387 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 1414 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
@@ -195,7 +195,10 @@ Built by free models, each one headless-tested and reviewed before merge. Each r
 | S-68 | Client-Server Architecture Framework | `sheet/client_server_architecture_framework.gd` | 10 |
 | S-69 | Command buffers | `sheet/command_buffers.gd` | 9 |
 | S-70 | Component Storage System | `sheet/component_storage_system.gd` | 10 |
+| S-72 | Context Menu Popup Builder | `sheet/context_menu_popup_builder.gd` | 10 |
 | S-73 | Coroutine State Serialization | `sheet/coroutine_state_serialization.gd` | 16 |
+| S-74 | Crouch / prone | `sheet/crouch_prone.gd` | 7 |
+| S-75 | Crowd Simulation Steering Behaviors | `sheet/crowd_simulation_steering_behaviors.gd` | 10 |
 | S-77 | Custom Bézier Curve Editor Widget | `sheet/custom_b_zier_curve_editor_widget.gd` | 6 |
 | S-78 | Debug Draw Gizmo Pipeline | `sheet/debug_draw_gizmo_pipeline.gd` | 17 |
 | S-80 | Dependency graph | `sheet/dependency_graph.gd` | 10 |
