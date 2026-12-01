@@ -31,7 +31,7 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 1414 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 1454 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
@@ -201,8 +201,12 @@ Built by free models, each one headless-tested and reviewed before merge. Each r
 | S-75 | Crowd Simulation Steering Behaviors | `sheet/crowd_simulation_steering_behaviors.gd` | 10 |
 | S-77 | Custom Bézier Curve Editor Widget | `sheet/custom_b_zier_curve_editor_widget.gd` | 6 |
 | S-78 | Debug Draw Gizmo Pipeline | `sheet/debug_draw_gizmo_pipeline.gd` | 17 |
+| S-79 | Delta State Quicksave Compression | `sheet/delta_state_quicksave_compression.gd` | 10 |
 | S-80 | Dependency graph | `sheet/dependency_graph.gd` | 10 |
+| S-81 | Determinism checker | `sheet/determinism_checker.gd` | 11 |
 | S-82 | Distance attenuation | `sheet/distance_attenuation.gd` | 15 |
+| S-83 | Docking Layout Persistence Manager | `sheet/docking_layout_persistence_manager.gd` | 10 |
+| S-84 | Dynamic Debris Pooling Manager | `sheet/dynamic_debris_pooling_manager.gd` | 9 |
 | S-88 | Entity / GameObject Registry | `sheet/entity_gameobject_registry.gd` | 10 |
 | S-94 | Fluid / Particle Collision Dynamics | `sheet/fluid_particle_collision_dynamics.gd` | 10 |
 | S-95 | Global Variable & Property Registry | `sheet/global_variable_property_registry.gd` | 11 |
