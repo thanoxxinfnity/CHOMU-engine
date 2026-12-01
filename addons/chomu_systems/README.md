@@ -31,7 +31,7 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 1454 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 1462 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
@@ -207,6 +207,7 @@ Built by free models, each one headless-tested and reviewed before merge. Each r
 | S-82 | Distance attenuation | `sheet/distance_attenuation.gd` | 15 |
 | S-83 | Docking Layout Persistence Manager | `sheet/docking_layout_persistence_manager.gd` | 10 |
 | S-84 | Dynamic Debris Pooling Manager | `sheet/dynamic_debris_pooling_manager.gd` | 9 |
+| S-86 | Dynamic Obstacle Avoidance | `sheet/dynamic_obstacle_avoidance.gd` | 8 |
 | S-88 | Entity / GameObject Registry | `sheet/entity_gameobject_registry.gd` | 10 |
 | S-94 | Fluid / Particle Collision Dynamics | `sheet/fluid_particle_collision_dynamics.gd` | 10 |
 | S-95 | Global Variable & Property Registry | `sheet/global_variable_property_registry.gd` | 11 |

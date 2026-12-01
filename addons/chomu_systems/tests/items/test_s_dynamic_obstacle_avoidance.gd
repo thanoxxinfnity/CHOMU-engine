@@ -1,0 +1,53 @@
+extends RefCounted
+const Impl := preload("res://addons/chomu_systems/sheet/dynamic_obstacle_avoidance.gd")
+
+func run(t: Node) -> void:
+	var head_on := Impl.new()
+	head_on.add_agent(1, Vector3(-2.0, 4.0, 0.0), 0.5, 3.0)
+	head_on.add_agent(2, Vector3(2.0, 7.0, 0.0), 0.5, 3.0)
+	head_on.set_preferred_velocity(1, Vector3(3.0, 0.0, 0.0))
+	head_on.set_preferred_velocity(2, Vector3(-3.0, 0.0, 0.0))
+	var head_result: Dictionary = head_on.solve(0.1)
+	t.check("S-86 head-on avoidance", head_result[1].z != 0.0 and head_result[2].z != 0.0 and head_result[1].z * head_result[2].z < 0.0, "reciprocal sidestep")
+
+	var overtake := Impl.new()
+	overtake.add_agent(1, Vector3(-1.5, 0.0, 0.0), 0.6, 4.0)
+	overtake.add_agent(2, Vector3(0.0, 0.0, 0.0), 0.6, 1.0)
+	overtake.set_preferred_velocity(1, Vector3(4.0, 0.0, 0.0))
+	overtake.set_preferred_velocity(2, Vector3(1.0, 0.0, 0.0))
+	var over_result: Dictionary = overtake.solve(0.1)
+	t.check("S-86 overtaking avoidance", absf(over_result[1].z) > 0.001, "faster agent receives lateral clearance")
+
+	var cross := Impl.new()
+	cross.add_agent(1, Vector3(-2.0, 0.0, -2.0), 0.45, 3.0)
+	cross.add_agent(2, Vector3(2.0, 0.0, -2.0), 0.45, 3.0)
+	cross.set_preferred_velocity(1, Vector3(2.0, 0.0, 2.0))
+	cross.set_preferred_velocity(2, Vector3(-2.0, 0.0, 2.0))
+	var cross_result: Dictionary = cross.solve(0.1)
+	t.check("S-86 cross intersection", cross_result[1].distance_to(Vector3(2.0, 0.0, 2.0)) > 0.01 and cross_result[2].distance_to(Vector3(-2.0, 0.0, 2.0)) > 0.01, "crossing velocities are constrained")
+
+	var obstacle := Impl.new()
+	obstacle.add_agent(1, Vector3(-2.0, 0.0, 0.0), 0.5, 3.0)
+	obstacle.add_obstacle(99, Vector3(0.0, 0.0, 0.0), 0.75)
+	obstacle.set_preferred_velocity(1, Vector3(3.0, 0.0, 0.0))
+	var obstacle_result: Dictionary = obstacle.solve(0.1)
+	t.check("S-86 static obstacle", absf(obstacle_result[1].z) > 0.001, "static obstacle gets full avoidance responsibility")
+
+	var planar := Impl.new()
+	planar.add_agent(1, Vector3(0.0, 5.0, 0.0), 0.5, 2.0)
+	planar.set_preferred_velocity(1, Vector3(1.0, 99.0, 0.0))
+	var planar_result: Dictionary = planar.solve(0.1)
+	var planar_state: Dictionary = planar.get_agent(1)
+	t.check("S-86 2D mode", is_zero_approx(planar_result[1].y) and is_equal_approx(planar_state["position"].y, 5.0), "Y is constrained while height is retained")
+
+	var duplicate := Impl.new()
+	t.check("S-86 data validation", duplicate.add_agent(7, Vector3.ZERO, 0.5, 2.0) and not duplicate.add_agent(7, Vector3.ZERO, 0.5, 2.0) and not duplicate.add_agent(8, Vector3.ZERO, -1.0, 2.0), "duplicate and invalid discs rejected")
+
+	var snapshot := obstacle.save_state()
+	var restored := Impl.new()
+	t.check("S-86 state restore", restored.load_state(snapshot) and restored.get_agent(1)["position"] == obstacle.get_agent(1)["position"], "Dictionary snapshot round trips")
+	var repeat := Impl.new()
+	repeat.load_state(snapshot)
+	var a: Dictionary = obstacle.solve(0.1)
+	var b: Dictionary = repeat.solve(0.1)
+	t.check("S-86 deterministic solve", a == b, "same state produces same velocity")
