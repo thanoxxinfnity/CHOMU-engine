@@ -31,7 +31,7 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 1462 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 1504 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
@@ -209,6 +209,10 @@ Built by free models, each one headless-tested and reviewed before merge. Each r
 | S-84 | Dynamic Debris Pooling Manager | `sheet/dynamic_debris_pooling_manager.gd` | 9 |
 | S-86 | Dynamic Obstacle Avoidance | `sheet/dynamic_obstacle_avoidance.gd` | 8 |
 | S-88 | Entity / GameObject Registry | `sheet/entity_gameobject_registry.gd` | 10 |
+| S-89 | Entity Snapshot Buffer | `sheet/entity_snapshot_buffer.gd` | 9 |
+| S-90 | Event Listener & Delegate System | `sheet/event_listener_delegate_system.gd` | 9 |
+| S-91 | FOV Dynamic Zoom Controller | `sheet/fov_dynamic_zoom_controller.gd` | 10 |
+| S-92 | FPS / memory debug overlay | `sheet/fps_memory_debug_overlay.gd` | 5 |
 | S-94 | Fluid / Particle Collision Dynamics | `sheet/fluid_particle_collision_dynamics.gd` | 10 |
 | S-95 | Global Variable & Property Registry | `sheet/global_variable_property_registry.gd` | 11 |
 | S-96 | Gradient Color Picker Tool | `sheet/gradient_color_picker_tool.gd` | 17 |

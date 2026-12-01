@@ -1,0 +1,25 @@
+extends RefCounted
+
+const Impl := preload("res://addons/chomu_systems/sheet/fps_memory_debug_overlay.gd")
+
+func run(t: Node) -> void:
+	var overlay = Impl.new()
+	overlay.configure_history(3)
+	var sample: Dictionary = overlay.record_sample(0.016, 1024, 256, 1000)
+	t.check("S-92 sample reports FPS and memory", is_equal_approx(float(sample["fps"]), 62.5) and int(sample["memory_bytes"]) == 1024 and int(sample["static_memory_bytes"]) == 256, str(sample))
+	overlay.record_sample(0.020, 1100, 260, 2000)
+	overlay.record_sample(0.010, 1200, 270, 3000)
+	overlay.record_sample(0.030, 1300, 280, 4000)
+	var frames: Array[float] = overlay.get_frame_times()
+	t.check("S-92 history is bounded and chronological", frames.size() == 3 and is_equal_approx(frames[0], 20.0) and is_equal_approx(frames[2], 30.0), str(frames))
+	var summary: Dictionary = overlay.get_frame_summary()
+	t.check("S-92 summary derives average frame rate", int(summary["sample_count"]) == 3 and is_equal_approx(float(summary["average_ms"]), 20.0) and is_equal_approx(float(summary["average_fps"]), 50.0), str(summary))
+	overlay.set_system_budget("physics", 2.0)
+	overlay.begin_system("physics", 10000)
+	var elapsed: float = overlay.end_system("physics", 13500)
+	var timings: Dictionary = overlay.get_system_timings()
+	t.check("S-92 system budget records overrun", is_equal_approx(elapsed, 3.5) and bool(timings["physics"]["over_budget"]) and int(timings["physics"]["sample_count"]) == 1, str(timings))
+	var saved: Dictionary = overlay.save_state()
+	var restored = Impl.new()
+	restored.load_state(saved)
+	t.check("S-92 state round trips history and counters", restored.get_frame_times() == frames and restored.get_latest_sample() == overlay.get_latest_sample() and restored.get_system_timings() == timings, str(restored.save_state()))
