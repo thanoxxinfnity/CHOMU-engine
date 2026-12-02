@@ -31,7 +31,7 @@ Accessibility: set `ChomuSettings.photosensitivity_safe = true` (the demo's **P*
 Keys: WASD (T turns the autopilot off), 1/2/3 power profile, P safe mode. Headless run with auto-quit and a summary: `godot --headless --path <project> -- --chomu-demo-seconds=14`.
 
 ## Self-test
-`tests/self_test.tscn` has 1523 checks across all systems and exits with code 0 when all pass:
+`tests/self_test.tscn` has 1530 checks across all systems and exits with code 0 when all pass:
 `godot --headless --path <project> res://addons/chomu_systems/tests/self_test.tscn`
 
 ## Blueprint coverage (honest)
@@ -219,6 +219,7 @@ Built by free models, each one headless-tested and reviewed before merge. Each r
 | S-97 | Grid Snapping Math Utility | `sheet/grid_snapping_math_utility.gd` | 9 |
 | S-98 | Handle-Based Resource Indirection Pointer | `sheet/handle_based_resource_indirection_pointe.gd` | 10 |
 | S-100 | Immediate Mode / Retained Mode GUI Hybrid | `sheet/immediate_mode_retained_mode_gui_hybrid.gd` | 10 |
+| S-101 | Inspector Auto-Introspection UI Generator | `sheet/inspector_auto_introspection_ui_generato.gd` | 7 |
 | S-107 | Material Property Block System | `sheet/material_property_block_system.gd` | 10 |
 | S-108 | Multi-Select Transform Gizmo Handler | `sheet/multi_select_transform_gizmo_handler.gd` | 8 |
 | S-110 | Navmesh streaming | `sheet/navmesh_streaming.gd` | 6 |
